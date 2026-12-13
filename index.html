@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep End</title>
+<meta name="description" content="Learn AI from zero to the frontier in long, demanding dives: attempt first, dense reveal, build, boss fight, mastery gate.">
+<meta name="theme-color" content="#06182c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deep End">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sea:#0a2540;--deep:#06182c;--sky:#8fd3ff;--pink:#ff5c8a;--ink:#f4f8fc;--mute:#a7c0d8;--line:rgba(143,211,255,.22);--panel:rgba(255,255,255,.055)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:300;line-height:1.05;margin:0}
+a{color:var(--sky)}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+button,.btn{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:10px 16px;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.btn-p{background:var(--pink);border-color:var(--pink);color:#1a0610;font-weight:700}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+.mute{color:var(--mute)}.small{font-size:14px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:rgba(143,211,255,.1);padding:1px 4px;border-radius:4px}
+body.ai .noai{display:none}body:not(.ai) .ai{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:rgba(6,24,44,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:10px;min-height:60px}
+.brand{font-weight:700;font-size:19px;color:var(--ink);text-decoration:none;display:flex;gap:10px;align-items:center;flex:none}
+.brand svg{flex:none}
+.top nav{display:flex;gap:2px;margin-left:auto}
+.top nav a{color:var(--mute);text-decoration:none;padding:0 12px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
+.top nav a[aria-current=page]{color:var(--ink);background:var(--panel)}
+.sync{font-size:13px;color:var(--mute);white-space:nowrap}
+@media(max-width:760px){.sync{display:none}.top nav a{padding:0 8px;font-size:15px}.brand span{display:none}}
+</style>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="#chart" aria-label="Deep End home"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M2 6c3 0 3-2 5.5-2S10 6 13 6s3-2 5.5-2S21 6 24 6" fill="none" stroke="#8fd3ff" stroke-width="2" stroke-linecap="round"/><path d="M13 9v11" stroke="#8fd3ff" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/><circle cx="13" cy="22" r="3" fill="#ff5c8a"/></svg><span>Deep End</span></a>
+  <nav aria-label="Main"><a href="#chart" data-nav="chart">Chart</a><a href="#log" data-nav="log">Logbook</a><a href="#method" data-nav="method">Method</a><a href="#settings" data-nav="settings">Settings</a></nav>
+  <span id="sync" class="sync">Saved on this device</span>
+  <button class="btn-p" data-act="ask">Tutor</button>
+</div></header>
+
+<style>
+.hero{background:radial-gradient(120% 90% at 75% -20%,rgba(143,211,255,.32),transparent 60%),#14406b;padding:clamp(28px,6vw,64px) 0 44px}
+.hgrid{display:grid;gap:28px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.hero h1,.lh h1,.dh h1{font-size:clamp(34px,5.2vw,52px)}
+.lede{font-size:18px;color:#d6e6f5;max-width:60ch;margin:16px 0}
+.card{background:rgba(6,24,44,.6);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{font-size:28px;margin:4px 0 8px}
+.kick{color:var(--pink);font-weight:700;margin:0 0 4px}
+.fuel{margin-top:22px}.fuel>span{display:block;color:var(--mute);margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button[aria-pressed=true]{background:var(--sky);color:#06182c;border-color:var(--sky);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.zone{padding:36px 0;border-top:1px solid rgba(143,211,255,.12)}
+.zg{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px}
+@media(max-width:760px){.zg{grid-template-columns:minmax(0,1fr);gap:14px}}
+.zl h2{font-size:30px}.dep{color:var(--sky);font-variant-numeric:tabular-nums;margin:6px 0}.zl p:last-child{color:var(--mute);margin:0}
+.nodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.nd{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink);text-decoration:none;transition:transform .15s,border-color .15s}
+.nd:hover{border-color:var(--sky);transform:translateY(-2px)}
+.nd.side{border-style:dashed}
+.nd .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--sky);margin-bottom:4px}
+.st-started .dot{background:linear-gradient(90deg,var(--sky) 50%,transparent 50%)}
+.st-mastered .dot{background:var(--pink);border-color:var(--pink)}
+.nd.here{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+.nt{font-weight:600;font-size:18px;line-height:1.2}.ns{color:var(--mute);font-size:15px}.nm{font-size:13px;color:var(--sky);margin-top:2px}
+.pb{display:flex;gap:3px;margin-top:8px}.pb i{flex:1;height:4px;border-radius:2px;background:rgba(143,211,255,.18)}.pb i.f{background:var(--sky)}.st-mastered .pb i{background:var(--pink)}
+</style>
+<main id="app"><section class="hero"><div class="wrap"><h1>Learn AI from zero to the frontier, one deep dive at a time.</h1><p class="lede">Loading your dive chart…</p></div></section></main>
+
+<style>
+.dh{padding:20px 0 16px}
+.back{color:var(--sky);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.meta{color:var(--mute)}
+.rail{display:flex;gap:8px;padding:12px 0 6px;scroll-snap-type:x proximity}
+.rail button{flex:none;white-space:nowrap;font-size:15px;scroll-snap-align:start;opacity:.7}
+.rail .plan{opacity:1}.rail .done{color:var(--sky)}
+.rail .on{background:var(--pink);border-color:var(--pink);color:#1a0610;font-weight:700;opacity:1}
+.panel{margin:24px 0;padding:clamp(18px,3vw,32px);border-radius:18px;background:rgba(255,255,255,.045);border:1px solid var(--line)}
+.panel h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:14px}
+.panel h3{font-size:22px;margin:28px 0 8px}
+.hk{font-size:clamp(22px,3vw,30px);font-weight:300;line-height:1.3;max-width:36ch;margin:0 0 16px}
+.chal{font-size:19px;line-height:1.5;border-left:3px solid var(--pink);padding-left:14px;max-width:70ch}
+textarea,input[type=url],input[type=text],input[type=password],select{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--ink)}
+label{display:block;margin:18px 0 6px;color:var(--mute);font-size:15px}
+.md{max-width:76ch}.md p{margin:0 0 12px}.md h4{font-size:19px;margin:22px 0 6px;font-weight:600}
+.md pre{background:#041222;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;line-height:1.45}.md pre code{background:none;padding:0}
+.md ul,.md ol{padding-left:22px;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{font-size:15px;border-radius:999px;padding:8px 14px}
+.ms{padding-left:0;list-style:none}.ms li{margin:4px 0;padding:10px 0;border-top:1px solid rgba(143,211,255,.12)}
+.ms label,.gate label{display:flex;gap:12px;align-items:flex-start;color:var(--ink);margin:0;font-size:16px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink);flex:none;margin-top:2px}
+.nudge{margin:8px 0 0 34px;font-size:14px}
+.hint{margin:8px 0 0 34px;padding:10px 12px;border-radius:10px;background:rgba(143,211,255,.08);font-size:15px}.hint p:last-child{margin:0}
+.gate{list-style:none;padding:0}.gate li{padding:8px 0}
+.won{font-size:22px;color:var(--pink);font-weight:600}
+.res{padding-left:20px}.res li{margin:6px 0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:56px}
+.int{display:inline-flex;align-items:center;gap:6px;color:var(--mute)}.int button{width:44px;padding:0}
+.acts .go{margin-left:auto}
+@media(max-width:600px){.acts .go{margin-left:0;width:100%}}
+.q{padding:16px 0;border-top:1px solid var(--line)}
+.qq{font-weight:600;font-size:17px;margin:0 0 10px}.qq small{font-weight:400;color:var(--sky);display:block}
+.conf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--mute);margin-bottom:10px}
+.conf button{font-size:14px;padding:6px 12px}.conf .on{border-color:var(--sky);color:var(--sky);background:rgba(143,211,255,.1)}
+.opts{display:grid;gap:8px}.opts button{justify-content:flex-start;text-align:left}
+.opts .ok{border-color:var(--sky);background:rgba(143,211,255,.2)}.opts .bad{border-color:var(--pink);background:rgba(255,92,138,.16)}
+.why{margin-top:10px;color:#d6e6f5}.why b{color:var(--pink)}
+.nexts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+</style>
+
+<style>
+.lh{background:#0f3459;padding:clamp(28px,5vw,56px) 0 36px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:18px;margin-top:26px}
+.figs b{display:block;font-size:48px;font-weight:300;color:var(--sky);line-height:1}.figs div:first-child b{color:var(--pink)}.figs span{color:var(--mute)}
+.sec{padding-top:30px;padding-bottom:30px}.sec h2{font-size:30px;margin-bottom:14px}
+.lst{list-style:none;padding:0;margin:0}.lst li{padding:14px 0;border-top:1px solid var(--line)}.lst b{display:block}
+.bars .r{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;margin:10px 0;font-size:15px}
+.bars i{display:block;height:10px;border-radius:5px;background:var(--sky);margin-bottom:4px}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--sky)}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px 24px;padding:20px 0;border-top:1px solid var(--line)}
+.pr h3{font-size:24px}.pr p{margin:0 0 8px}
+@media(max-width:700px){.pr{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<style>
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:#06182c;border-left:1px solid var(--line);z-index:40;display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(0,0,0,.4)}
+.drawer[hidden]{display:none}
+.dhd{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+.dhd b{font-size:18px}.dhd span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dhd button{margin-left:auto;flex:none}
+.tlog{flex:1;overflow-y:auto;padding:14px}
+.msg{margin:0 0 14px;padding:12px 14px;border-radius:14px;font-size:15.5px}.msg p:last-child{margin-bottom:0}
+.msg.u{background:rgba(255,92,138,.16);margin-left:12%}.msg.a{background:rgba(143,211,255,.08)}
+.tchips{padding:8px 14px;overflow-x:auto;flex-wrap:nowrap}.tchips .chip{flex:none;font-size:14px}
+.tform{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));align-items:flex-end}
+.tform textarea{flex:1;min-height:48px;max-height:160px;resize:vertical}
+.drawer .noai{padding:0 14px 14px;margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#06182c;padding:10px 10px 10px 16px;border-radius:12px;z-index:50;width:max-content;max-width:calc(100% - 32px);display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.toast[hidden]{display:none}.toast button{color:#06182c;border-color:rgba(6,24,44,.3);background:transparent;flex:none}
+</style>
+<aside id="tutor" class="drawer" aria-label="Tutor" hidden>
+  <div class="dhd"><b>Tutor</b><span id="tctx" class="mute"></span><button data-act="tclose">Close</button></div>
+  <div id="tlog" class="tlog" aria-live="polite"></div>
+  <div class="chips tchips ai" id="tchips"></div>
+  <form class="tform ai" id="tform"><textarea id="tin" rows="2" placeholder="Ask anything. Push back. Go deeper." aria-label="Message the tutor"></textarea><button class="btn-p" type="submit">Send</button></form>
+  <p class="noai mute">The AI tutor is off. <a href="#settings" data-act="tclose">Add a free Gemini key in Settings</a> to turn it on. Everything else works without it.</p>
+</aside>
+<div id="toast" class="toast" role="status" hidden><span id="toastT"></span><button data-act="toastx">OK</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=$('#app');
+
+const ZONES=[
+ {n:"Surface",d:"0–200 m",s:"Build with AI from the first hour",c:"#14406b"},
+ {n:"Twilight zone",d:"200–1,000 m",s:"Data, math on demand, classic machine learning",c:"#0f3459"},
+ {n:"Midnight zone",d:"1,000–4,000 m",s:"Neural networks, built from scratch",c:"#0a2540"},
+ {n:"Abyss",d:"4,000–6,000 m",s:"Transformers and language models",c:"#071b31"},
+ {n:"Hadal zone",d:"6,000 m and below",s:"Agents, evaluation, papers, original work",c:"#041222"}
+];
+const ZTH="https://karpathy.ai/zero-to-hero.html";
+const N=[
+{id:"talk",z:0,t:"Make a machine talk back",s:"Python from zero while wiring up a real language model",h:3,needs:[],
+ hook:"A language model forgets everything between calls. It has no memory at all. Yet chat apps hold a conversation for hours. Something is faking memory, and by the end of this dive you'll have built the fake yourself.",
+ ch:"Before reading anything: design how a chat app could 'remember' a conversation using a model that only maps text in to text out. Then predict what breaks when the conversation gets very long, and propose a fix.",
+ cs:["Python setup and virtual environments","Calling an HTTP API","Conversation state as a list of messages","Tokens and context windows","System prompts","Temperature and sampling"],
+ b:"A terminal chatbot with a persona, memory and a cost meter",
+ ms:["Install Python 3 and an editor; run a script that prints something","Get an API key and make a single model call from Python","Loop: read input, append to a message list, resend the whole history","Add a system-prompt persona and a /reset command","Count tokens per turn and print a running cost estimate","When history exceeds a budget, summarize old turns: your own memory compression"],
+ g:"From a blank file, no notes: rebuild the chatbot with history and a token budget in under 45 minutes.",
+ cl:"If the model only ever sees text, where does its 'knowledge' actually live?",
+ r:[["The official Python tutorial","https://docs.python.org/3/tutorial/"],["Claude API documentation","https://docs.claude.com"],["Andrej Karpathy, Neural Networks: Zero to Hero",ZTH]],
+ q:[["Why does a chat app resend earlier messages on every call?",["The model is stateless; context exists only inside the prompt","To retrain the model on your conversation","To keep the network connection alive","The API requires a minimum input length"],"Each call is independent. 'Memory' is history placed back into the input."],
+    ["What does raising the temperature most directly change?",["How random the sampling over next-token probabilities is","How much the model knows","How long responses are","The size of the context window"],"Temperature reshapes the probability distribution before sampling; it adds no knowledge."]]},
+{id:"py",z:0,t:"Python under pressure: a text predictor",s:"Generate plausible text with nothing but counting",h:4,needs:["talk"],
+ hook:"Before neural networks, you could generate eerily plausible text with nothing but counting. This is the ancestor of every language model, and you'll build it from raw strings.",
+ ch:"Given a whole book as one giant string, design a program that generates new text resembling it, using only counting. No libraries, no machine learning. How would you score whether one version is better than another?",
+ cs:["Strings, lists, dicts and loops","Functions and modules","Reading files","n-grams and Markov chains","Probability as normalized counts","Log-likelihood as a score"],
+ b:"A character-level n-gram generator trained on a book",
+ ms:["Download a public-domain book and load it as a string","Count which character follows each 3-character context","Sample new text by weighted random choice","Compare n = 1, 3, 6, 10: when does it start copying the book verbatim?","Score held-out text by average log-probability: your first loss function","Package it as functions with a command-line flag for n"],
+ g:"From a blank file: rebuild the generator plus held-out log-likelihood scoring, and explain why larger n memorizes.",
+ cl:"Bigger n gives better text but memorizes. How could a model handle contexts it has never seen?",
+ r:[["The official Python tutorial","https://docs.python.org/3/tutorial/"],["Project Gutenberg (free books for data)","https://www.gutenberg.org"],["Karpathy's makemore lectures (Zero to Hero)",ZTH]],
+ q:[["In an n-gram model, what happens as n grows very large on a small corpus?",["It reproduces training text verbatim and fails on unseen contexts","It generalizes better to new text","It runs faster","It needs fewer counts"],"Long contexts are rarely repeated, so each one has a single observed continuation: memorization."],
+    ["Why sum log-probabilities instead of multiplying probabilities?",["Products of many small numbers underflow; logs turn them into stable sums","Logs make the model more accurate","Probabilities can be negative","Python cannot multiply floats"],"Multiplying thousands of numbers below 1 hits zero in floating point. Logs keep the arithmetic stable."]]},
+{id:"linalg",z:1,side:1,t:"Vectors are meaning",s:"Linear algebra, learned by building semantic search",h:3,needs:["py"],
+ hook:"In an embedding space, 'king' minus 'man' plus 'woman' lands near 'queen'. Meaning has become geometry, and geometry is something you can compute.",
+ ch:"Represent three sentences as lists of numbers so that similar sentences end up 'close'. Define 'close' mathematically. What should happen to closeness if one sentence is simply repeated twice?",
+ cs:["Vectors and dot products","Norms and cosine similarity","Matrices as transformations","Matrix multiplication shapes","NumPy arrays and broadcasting","Embeddings"],
+ b:"A semantic search engine over your own notes",
+ ms:["NumPy basics: arrays, shapes, broadcasting","Implement cosine similarity by hand, then vectorized","Embed 100+ text chunks with an embedding model","Search: embed the query, rank by cosine, return the top 5","Project embeddings to 2D with PCA and look for clusters","Find a query where search fails and explain why"],
+ g:"From memory: cosine top-k over a whole matrix in one vectorized expression, narrating every shape.",
+ cl:"Nobody decided which direction in that space means 'royalty'. So how did it get there?",
+ r:[["3Blue1Brown, Essence of linear algebra","https://www.3blue1brown.com/topics/linear-algebra"],["NumPy for absolute beginners","https://numpy.org/doc/stable/user/absolute_beginners.html"]],
+ q:[["What is the cosine similarity of two vectors pointing in exactly opposite directions?",["−1","0","1","It depends on their lengths"],"Cosine ignores length and measures angle; 180° gives −1."],
+    ["A (32×768) matrix times a (768×10) matrix gives:",["A 32×10 matrix","A 768×768 matrix","A 32×768 matrix","An error"],"Inner dimensions (768) must match and disappear; outer ones remain."]]},
+{id:"prob",z:1,side:1,t:"Uncertainty as a number",s:"Probability on demand, through a spam filter",h:3,needs:["py"],
+ hook:"A model never says 'cat'. It says 'cat: 0.91'. Everything downstream, from spam filters to GPT, is probability wearing a disguise.",
+ ch:"A test for a rare disease (1 in 1,000 people) is 99% accurate. You test positive. Estimate the chance you're actually sick, before looking anything up. Show your reasoning.",
+ cs:["Distributions","Conditional probability","Bayes' rule","Expectation","Softmax","Cross-entropy and likelihood"],
+ b:"A Naive Bayes spam classifier, from scratch",
+ ms:["Load an SMS spam dataset and tokenize it","Compute per-class word likelihoods with Laplace smoothing","Classify with log-probabilities","Measure precision and recall, not just accuracy","Implement softmax and cross-entropy by hand on toy logits"],
+ g:"Solve the base-rate problem cold, then rebuild the classifier from a blank file.",
+ cl:"Cross-entropy measures surprise. What would it mean for a model to be unsurprised by all of human text?",
+ r:[["Seeing Theory: visual probability","https://seeing-theory.brown.edu/"],["scikit-learn Naive Bayes guide","https://scikit-learn.org/stable/modules/naive_bayes.html"]],
+ q:[["1-in-1,000 disease, 99% accurate test, you test positive. Roughly what is P(sick)?",["About 9%","About 99%","About 50%","About 1%"],"Per 1,000 people: ~1 true positive vs ~10 false positives. The base rate dominates."],
+    ["Why add Laplace smoothing in Naive Bayes?",["So one unseen word doesn't zero out the whole probability product","To speed up training","To normalize text length","To remove stop words"],"A single zero likelihood kills the product; adding a small count prevents it."]]},
+{id:"ml",z:1,t:"Prediction machines",s:"Gradient descent from scratch, then real data",h:4,needs:["linalg"],
+ hook:"Every model, from a line through five points to GPT, is trained by the same move: nudge the knobs downhill on an error surface. Learn the move once and you've learned the core of the field.",
+ ch:"Five points: (1, 2), (2, 4.1), (3, 5.9), (4, 8.2), (5, 9.9). Find the 'best' straight line without any formula you've been taught, and define 'best'. Then: how would a computer search for the answer if there were a million knobs instead of two?",
+ cs:["Loss functions (mean squared error)","Derivatives as slopes","Gradient descent","Learning rate","Features and labels","Train/test split","The scikit-learn API"],
+ b:"Linear regression from scratch, then a showdown on real data",
+ ms:["Implement MSE and gradient descent for y = wx + b in NumPy","Plot the loss curve; try learning rates from 0.0001 to 1 and watch divergence","Extend to many features, fully vectorized","Load California housing from scikit-learn","Compare your model, sklearn LinearRegression and a random forest on a held-out test set","Write a one-paragraph postmortem: where does linear fail?"],
+ g:"Derive the gradient of MSE for wx + b on paper, then implement gradient descent from a blank file.",
+ cl:"Gradient descent needs the slope for every knob. What if the model is too tangled to differentiate by hand?",
+ r:[["scikit-learn user guide","https://scikit-learn.org/stable/user_guide.html"],["3Blue1Brown, Essence of calculus","https://www.3blue1brown.com/topics/calculus"],["fast.ai, Practical Deep Learning","https://course.fast.ai/"]],
+ q:[["A learning rate that's too large typically causes:",["Loss that oscillates or diverges","Slower but steadier convergence","Underfitting only","No change at all"],"Steps overshoot the minimum and can bounce ever higher."],
+    ["Why evaluate on a held-out test set?",["To estimate performance on data the model hasn't memorized","To make training faster","Because training loss is always zero","To tune the learning rate on it"],"Training error rewards memorization; unseen data measures generalization."]]},
+{id:"eval",z:1,t:"Trees, forests and honest evaluation",s:"Classification, overfitting and not lying to yourself",h:4,needs:["ml"],
+ hook:"A fraud model scored 99.9% accuracy and caught zero fraud. Most failed AI projects don't fail at modeling. They fail at measurement.",
+ ch:"Explain how a 99.9%-accurate fraud model could be useless. Then design an evaluation that would have exposed it before launch.",
+ cs:["Class imbalance","Precision, recall and F1","Confusion matrices","Overfitting vs underfitting","Cross-validation","Decision trees and random forests","Data leakage"],
+ b:"Kaggle Titanic: from baseline to an honest leaderboard score",
+ ms:["Baseline: predict the majority class and record the score","Engineer features (titles from names, family size)","Overfit a decision tree on purpose, then regularize it","Random forest with 5-fold cross-validation","Hunt for leakage in your own pipeline","Submit to Kaggle; compare cross-validation vs leaderboard"],
+ g:"Compute precision, recall and F1 by hand from a confusion matrix, then rebuild the CV pipeline from blank.",
+ cl:"Trees split on features you hand-crafted. Could a model invent its own features?",
+ r:[["Kaggle: Titanic competition","https://www.kaggle.com/competitions/titanic"],["scikit-learn: cross-validation","https://scikit-learn.org/stable/modules/cross_validation.html"]],
+ q:[["Data leakage means:",["Information about the target sneaks into training features","Training data is accidentally deleted","The model's weights become public","Memory usage grows during training"],"Leakage inflates validation scores that then collapse in production."],
+    ["With 1% positives, which metric exposes a model that always predicts 'negative'?",["Recall on the positive class","Accuracy","Training loss","Tree depth"],"Accuracy is 99% for the do-nothing model; recall is 0."]]},
+{id:"calc",z:2,side:1,t:"The chain rule, on demand",s:"The only calculus backprop needs",h:2,needs:["ml"],
+ hook:"Backpropagation, the algorithm behind every modern network, is the chain rule from high-school calculus applied billions of times.",
+ ch:"f(x) = (3x + 1)². Without memorized rules: wiggle x by a tiny amount and work out how much f wiggles. Now generalize to f(g(h(x))).",
+ cs:["Derivatives as sensitivity","Partial derivatives","The chain rule","Computational graphs","Numerical vs analytic gradients"],
+ b:"A numerical gradient checker you'll reuse",
+ ms:["Implement a finite-difference derivative","Compare it with analytic derivatives for five functions","Draw the computational graph of a three-step expression","Push gradients backward through the graph by hand","Wrap it into a gradient-check function"],
+ g:"Backprop by hand through a five-node graph, with no notes, and verify numerically.",
+ cl:"What if the graph had 175 billion nodes?",
+ r:[["3Blue1Brown, Essence of calculus","https://www.3blue1brown.com/topics/calculus"],["3Blue1Brown, Neural networks","https://www.3blue1brown.com/topics/neural-networks"]],
+ q:[["d/dx of (3x + 1)² is:",["6(3x + 1)","2(3x + 1)","(3x + 1)","9x"],"Outer derivative 2(3x + 1) times inner derivative 3."],
+    ["If y = f(u) and u = g(x), then dy/dx =",["f′(u) · g′(x)","f′(x) + g′(x)","f(g′(x))","f′(u) / g′(x)"],"Sensitivities multiply along the chain."]]},
+{id:"grad",z:2,t:"Build the engine: backprop from scratch",s:"Your own autograd engine and neural net in about 100 lines",h:6,needs:["calc"],
+ hook:"PyTorch, JAX and every other framework hide the same engine: automatic differentiation. You'll write one yourself, small enough to read in one sitting and powerful enough to train a neural net.",
+ ch:"You have a function with 1,000 knobs and one error number. Design an algorithm that finds, for every knob at once, which way to turn it, without trying each knob separately.",
+ cs:["Value objects and operator overloading","Computational graphs","Topological sort","The backward pass","Neurons, layers, MLPs","The training loop"],
+ b:"micrograd: an autograd engine plus a neural net on top",
+ ms:["A Value class supporting +, *, tanh, each with its local backward","Topological sort and a full backward()","Verify every gradient with your gradient checker","Neuron, Layer and MLP classes","Train on a toy 2D dataset and plot the decision boundary","Reproduce one result in PyTorch and match the gradients exactly"],
+ g:"Rebuild the Value class with backward() from memory, then train a tiny MLP with it.",
+ cl:"Your MLP sees inputs as a flat list. Images have structure, sentences have order. Should the architecture know that?",
+ r:[["Karpathy: building micrograd (video)","https://www.youtube.com/watch?v=VMj-3S1tku0"],["micrograd source code","https://github.com/karpathy/micrograd"],["Neural Networks: Zero to Hero",ZTH]],
+ q:[["Why topologically sort the graph before the backward pass?",["Each node's gradient must be complete before it's passed to its inputs","It makes the forward pass faster","To remove duplicate nodes","Python requires sorted lists"],"Reverse topological order guarantees every downstream contribution has arrived."],
+    ["A value used twice in a graph should have its gradients:",["Summed","Overwritten by the last use","Averaged","Counted only once"],"Multivariable chain rule: contributions from every path add up."]]},
+{id:"nets",z:2,t:"Networks that see",s:"PyTorch, convolutions and what architectures assume",h:5,needs:["grad"],
+ hook:"Train a network on handwritten digits and its first layer discovers edge detectors that nobody programmed. Architecture is a bet about the structure of the world.",
+ ch:"From raw 28×28 pixel values, design a rule that tells a 3 from an 8. Then explain why your rule breaks when the digit shifts three pixels left, and how you'd make it robust.",
+ cs:["PyTorch tensors and nn.Module","DataLoaders and batching","Cross-entropy loss","Convolutions and pooling","Weight sharing","Regularization: dropout and augmentation"],
+ b:"MLP vs CNN shootout, MNIST to CIFAR-10",
+ ms:["Train an MLP on MNIST in PyTorch to above 97%","Train a small CNN; compare parameter counts and accuracy","Shift test images by three pixels: which model breaks?","Visualize the first-layer filters","Move to CIFAR-10 and add augmentation and dropout","Write up what each architecture assumed about the data"],
+ g:"Write a complete PyTorch training loop from a blank file, including evaluation.",
+ cl:"Convolutions bake in 'nearby pixels matter'. What's the equivalent assumption for language, and is it right?",
+ r:[["PyTorch tutorials","https://pytorch.org/tutorials/"],["fast.ai, Practical Deep Learning","https://course.fast.ai/"],["3Blue1Brown, Neural networks","https://www.3blue1brown.com/topics/neural-networks"]],
+ q:[["The main benefit of weight sharing in convolutions:",["The same detector works everywhere: fewer parameters and robustness to shifts","Faster data loading","Bigger images fit in memory","It removes the need for training"],"One filter slides over the whole image instead of learning a weight per position."],
+    ["Training accuracy 99%, validation accuracy 70% suggests:",["Overfitting","Underfitting","A learning rate that's too low","A well-tuned model"],"The model fits training data far better than unseen data."]]},
+{id:"attn",z:3,t:"Attention: build a GPT",s:"A small transformer trained from scratch",h:8,needs:["nets"],
+ hook:"'The trophy didn't fit in the suitcase because it was too big.' What is 'it'? Change 'big' to 'small' and the answer flips. Transformers handle this by letting every word look at every other word and decide what matters.",
+ ch:"Design a mechanism where each word in a sentence can decide which other words to pull information from, with the deciding itself learnable. Sketch it with vectors. How do you stop a word from peeking at words that come after it?",
+ cs:["Tokens and embeddings","Positional encoding","Queries, keys and values","Scaled dot-product attention","Causal masking","Multi-head attention","Residuals and layer norm","Next-token prediction"],
+ b:"A tiny GPT trained on Shakespeare",
+ ms:["Character tokenizer and a train/validation split","A bigram baseline in PyTorch","A single self-attention head, then multi-head","Feed-forward, residuals, layer norm: a full block","Train, sample text and track validation loss","Ablation: remove positional encoding and describe what breaks"],
+ g:"Implement causal self-attention from a blank file, masking included, and explain the √d scaling.",
+ cl:"Your GPT has millions of parameters; frontier models have hundreds of billions. What changes with scale, besides 'better'?",
+ r:[["Karpathy: Let's build GPT (video)","https://www.youtube.com/watch?v=kCc8FmEb1nY"],["nanoGPT source code","https://github.com/karpathy/nanoGPT"],["Attention Is All You Need (2017)","https://arxiv.org/abs/1706.03762"],["Jay Alammar, The Illustrated Transformer","https://jalammar.github.io/illustrated-transformer/"]],
+ q:[["Why the causal mask when training a GPT?",["So a token can't attend to future tokens it's meant to predict","To save memory","To make attention symmetric","To shorten sequences"],"Without it, the model could cheat by reading the answer."],
+    ["Why divide attention scores by √d_k?",["Dot products grow with dimension and would saturate the softmax","To normalize sequence length","To make gradients larger","It's an arbitrary convention"],"Large scores push softmax toward one-hot outputs with vanishing gradients."]]},
+{id:"tok",z:3,t:"Tokenizers and scale",s:"Byte-pair encoding, scaling laws, pretraining vs post-training",h:4,needs:["attn"],
+ hook:"Why do language models stumble when counting the r's in 'strawberry'? Because they never see letters. The tokenizer decides what the model can perceive.",
+ ch:"Design a way to split text into units that's more efficient than characters but can still represent any word, including ones never seen before. What are the trade-offs of a huge vocabulary?",
+ cs:["Byte-pair encoding","Vocabulary size trade-offs","Scaling laws","Compute-optimal training","Pretraining vs post-training (SFT, RLHF)"],
+ b:"Your own BPE tokenizer plus a scaling experiment",
+ ms:["Implement BPE training on a text corpus","Round-trip encode/decode tests, including emoji and code","Retrain your GPT at three sizes; plot validation loss vs parameters","Fit a rough power law to your three points","Compare with the main figure of the Chinchilla paper"],
+ g:"Implement BPE merges from a blank file and explain one failure mode it causes.",
+ cl:"A pretrained model just continues text. How does it become an assistant that follows instructions?",
+ r:[["Karpathy's tokenizer lecture (Zero to Hero)",ZTH],["Training Compute-Optimal LLMs (Chinchilla)","https://arxiv.org/abs/2203.15556"]],
+ q:[["Why do many LLMs struggle to count letters in a word?",["They process subword tokens, not individual characters","They can't do arithmetic at all","Their context window is too short","Letters are removed during training"],"'strawberry' may be two or three tokens; the letters inside aren't directly visible."],
+    ["The Chinchilla paper's central finding:",["For a fixed compute budget, many large models were undertrained on too little data","Bigger models are always better","Data quality doesn't matter","Training longer always overfits"],"Compute-optimal training scales parameters and tokens together."]]},
+{id:"agents",z:4,t:"Agents: give the model hands",s:"Tool use, the agent loop, and how agents fail",h:5,needs:["talk"],
+ hook:"A language model can only output text. Yet agents write and run code, search the web and operate software. The trick is a loop, and loops can be attacked.",
+ ch:"Design a loop that lets a text-only model use a calculator and a web search, including deciding when it's done. List three ways it could go wrong, one of them caused by someone malicious.",
+ cs:["Tool and function calling","The agent loop","Structured output","Context management","Error recovery","Prompt injection and sandboxing"],
+ b:"A research agent from scratch, no framework",
+ ms:["Tool calling with two tools: a calculator and a file reader","The loop: call model, run tools, feed results back, stop condition","A step budget and a log of every step","A five-task test suite; measure the success rate","Plant a prompt injection in a file, observe, then mitigate","Write up the failure modes you saw"],
+ g:"Rebuild the agent loop from a blank file in 30 minutes, with a step budget and logging.",
+ cl:"How do you know whether your agent got better or you just got lucky?",
+ r:[["Claude API documentation (tool use)","https://docs.claude.com"],["ReAct: reasoning and acting in LLMs","https://arxiv.org/abs/2210.03629"]],
+ q:[["In an agent loop, tool results go:",["Back into the model's context as new input","Directly to the user only","Into the model's weights","Nowhere; tools only cause side effects"],"The model reasons over tool output on the next turn."],
+    ["Prompt injection is:",["Untrusted content containing instructions that hijack the model","A way to speed up inference","Fine-tuning through the prompt","A syntax error in the system prompt"],"Any text the agent reads can try to give it orders."]]},
+{id:"evals",z:4,t:"Evals and fine-tuning",s:"Measure honestly, then improve with LoRA",h:6,needs:["agents","attn"],
+ hook:"At the frontier, progress is gated by measurement. If you can't measure a capability, you can't improve it, and you can't tell when you've broken it.",
+ ch:"Design a test that tells whether model A is better than model B at summarizing legal contracts. How do you stop the test from lying to you?",
+ cs:["Eval design","Held-out sets and contamination","LLM-as-judge and its biases","Confidence intervals and the bootstrap","Fine-tuning","LoRA"],
+ b:"An eval harness, and a LoRA fine-tune that beats the base model on it",
+ ms:["Build a 50-example eval with a clear scoring rule","Run two models; compute bootstrap confidence intervals","Fine-tune a small open model with LoRA","Re-run the eval; check for contamination and overfitting","Report whether the gain is real"],
+ g:"Implement a bootstrap confidence interval from blank and explain what LoRA's rank controls.",
+ cl:"Your eval says 'better'. Better at what you measured, or at what you meant?",
+ r:[["Hugging Face courses","https://huggingface.co/learn"],["LoRA: Low-Rank Adaptation (2021)","https://arxiv.org/abs/2106.09685"]],
+ q:[["LoRA fine-tunes a model by:",["Training small low-rank update matrices while the base weights stay frozen","Retraining every weight from scratch","Pruning half the layers","Editing the tokenizer"],"Low-rank updates cut trainable parameters dramatically."],
+    ["Benchmark contamination means:",["Test examples appeared in training data, inflating scores","The benchmark has typos","Too many models were tested","The test set is too small"],"The model may be recalling, not reasoning."]]},
+{id:"papers",z:4,t:"Read the frontier",s:"Fast, critical paper reading and reproduction",h:4,needs:["attn"],
+ hook:"Every capability you've built started as a PDF on arXiv. Reading papers quickly and skeptically is a trainable skill, and it's the bridge from student to researcher.",
+ ch:"Pick a recent arXiv paper in machine learning. In 20 minutes, without reading it fully, extract the claim, the evidence and the weakest point.",
+ cs:["Three-pass reading","Abstract, figures, method","Reproducibility","Ablations","Reading math notation"],
+ b:"Reproduce one figure from a paper",
+ ms:["Pick a paper with code or a small-scale result","Three-pass read; write a one-page summary","Reproduce one table or figure at small scale","Write up where your result differs and why"],
+ g:"Summarize an unseen paper in 30 minutes and survive the tutor's stress test of your summary.",
+ cl:"What question did the authors not ask?",
+ r:[["arXiv: recent machine learning papers","https://arxiv.org/list/cs.LG/recent"],["Attention Is All You Need (practice paper)","https://arxiv.org/abs/1706.03762"]],
+ q:[["An ablation study:",["Removes components to measure each one's contribution","Trains the model longer","Compares two datasets","Visualizes attention weights"],"It answers 'which parts actually matter?'"],
+    ["A good first pass on a paper focuses on:",["Title, abstract, figures and conclusions","Every equation in order","The related-work section","The references"],"Get the shape of the argument before the details."]]},
+{id:"origin",z:4,t:"Original expedition",s:"Your own question, tested and written up",h:8,needs:["papers","evals"],
+ hook:"Below this depth there are no maps. You draw them.",
+ ch:"Write down five questions about AI that you haven't seen answered. Pick the one you could test in a weekend with the compute you have, and state what result would surprise you.",
+ cs:["Research questions","Hypotheses and baselines","Minimal experiments","Experiment logs","Writing up results"],
+ b:"Your own experiment, written up publicly",
+ ms:["Hypothesis plus a baseline","A minimal experiment that could prove you wrong","A clean experiment log","A public write-up on GitHub or a blog","Share it and collect one piece of expert feedback"],
+ g:"Someone else reproduces your result from your write-up alone.",
+ cl:"What's your next question?",
+ r:[["arXiv: recent machine learning papers","https://arxiv.org/list/cs.LG/recent"]],
+ q:[["Why run a baseline first?",["Without one, you can't tell whether your idea helped","Baselines are required for publication only","To warm up the GPU","To test the dataset loader"],"Improvement is always relative to something."],
+    ["A good weekend research question is:",["Narrow, testable with available compute, with a clear metric","As broad as possible","One that only theory can answer","Already answered, to be safe"],"Scope is what makes it finishable."]]}
+];
+const byId=Object.fromEntries(N.map(n=>[n.id,n]));
+const PH=["Hook","Attempt first","Reveal","Build","Boss fight","Explain it back","Mastery gate","Cliffhanger"];
+const PLAN={"90":2,"3h":4,"6h":7};
+const FUEL=[["90","90 min","Hook, attempt and reveal: enough to get hooked and leave a thread to pull."],["3h","3 hours","Through the boss fight: something built, then tested."],["6h","6+ hours","The full dive, mastery gate included."]];
+const GATE=["Rebuilt it from a blank file: no notes, no tutor","Could explain every line if someone pointed at it","Changed one thing and predicted the result before running it"];
+const LV=["","assume no background, but no padding","brisk, light math","dense: core math and code included","graduate-level density, derivations included","research-level: derivations, edge cases, open problems"];
+
+/* ---------- state ---------- */
+const KEY="deepend.v1";
+let S={profile:{level:3,burst:"3h",last:0,log:[],t:0},n:{}};
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.profile&&o.n){S=o}}catch(e){}
+S.profile.log=S.profile.log||[];S.profile.level=S.profile.level||3;S.profile.burst=S.profile.burst||"3h";
+let prevLast=S.profile.last||0,acted=false,db=null,uid=null;
+const timers={},chains={};
+const peek=id=>S.n[id];
+const nd=id=>S.n[id]||(S.n[id]={k:id,phase:0,max:0,min:0,t:0});
+function status(id){const n=peek(id);if(!n)return"none";if(n.mastered)return"mastered";return(n.max>0||n.min>0||n.attempt)?"started":"none"}
+function setSync(t){const e=$('#sync');if(e)e.textContent=t}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(key){
+  const o=key==="profile"?S.profile:S.n[key];if(!o)return;
+  o.t=Date.now();acted=true;
+  if(key!=="profile"){S.profile.last=Date.now();save("profile")}
+  persist();if(!db)return;
+  clearTimeout(timers[key]);timers[key]=setTimeout(()=>push(key),900);
+}
+function push(key){
+  const o=key==="profile"?S.profile:S.n[key];if(!o||!db)return;
+  const data=JSON.parse(JSON.stringify(Object.assign({},o,{k:key})));
+  const path="data/users/"+uid+"/"+(key==="profile"?"profile":"n-"+key);
+  chains[key]=(chains[key]||Promise.resolve()).then(()=>db.doc(path).set(data)).then(()=>setSync("Saved to your account")).catch(()=>setSync("Saved on this device"));
+}
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fmtMin(m){m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h?(h+" h"+(r?" "+r+" min":"")):r+" min"}
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return(h>>>0).toString(36)}
+
+/* ---------- markdown (escape first, then format) ---------- */
+function md(src){
+  const blocks=[];
+  const s=String(src||"").replace(/```[^\n]*\n([\s\S]*?)(?:```|$)/g,(m,c)=>{blocks.push("<pre><code>"+esc(c.replace(/\n$/,""))+"</code></pre>");return"\u0000"+(blocks.length-1)+"\u0000"});
+  const inl=t=>esc(t).replace(/\u0000(\d+)\u0000/g,(m,i)=>blocks[+i]).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*\w])\*([^*\n]+)\*/g,"$1<i>$2</i>").replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const out=[];let list=null,para=[];
+  const fp=()=>{if(para.length){out.push("<p>"+para.map(inl).join("<br>")+"</p>");para=[]}};
+  const fl=()=>{if(list){out.push("</"+list+">");list=null}};
+  for(const line of s.split("\n")){
+    const cb=line.trim().match(/^\u0000(\d+)\u0000$/);if(cb){fp();fl();out.push(blocks[+cb[1]]);continue}
+    const h=line.match(/^#{1,6}\s+(.*)/);if(h){fp();fl();out.push("<h4>"+inl(h[1])+"</h4>");continue}
+    const li=line.match(/^\s*(?:[-*•]|(\d+)[.)])\s+(.*)/);
+    if(li){fp();const t=li[1]?"ol":"ul";if(list!==t){fl();out.push("<"+t+">");list=t}out.push("<li>"+inl(li[2])+"</li>");continue}
+    if(!line.trim()){fp();fl();continue}
+    fl();para.push(line);
+  }
+  fp();fl();return out.join("");
+}
+
+/* ---------- views ---------- */
+function cardHTML(x){
+  const st=status(x.id),n=peek(x.id)||{},mx=st==="mastered"?8:(n.max||0);
+  const lab=st==="mastered"?"Mastered":st==="started"?"In progress: "+PH[n.phase||0]:"Unexplored";
+  return `<a class="nd st-${st}${x.side?" side":""}${S.profile.lastNode===x.id?" here":""}" href="#dive-${x.id}"><span class="dot" aria-hidden="true"></span><span class="nt">${esc(x.t)}</span><span class="ns">${esc(x.s)}</span><span class="nm">${x.side?"Math, on demand · ":""}~${x.h} h · ${lab}</span><span class="pb" aria-hidden="true">${PH.map((p,j)=>`<i class="${j<mx?"f":""}"></i>`).join("")}</span></a>`;
+}
+function fuelHTML(){
+  const f=FUEL.find(a=>a[0]===S.profile.burst)||FUEL[1];
+  return `<div class="fuel"><span>Fuel for this burst</span><div class="seg" role="group" aria-label="Session length">${FUEL.map(([k,l])=>`<button data-act="fuel" data-v="${k}" aria-pressed="${S.profile.burst===k}">${l}</button>`).join("")}</div><p class="mute small">${f[2]}</p></div>`;
+}
+function lastCliff(){let best=null;for(const k in S.n){const n=S.n[k];if(n.cliff&&(!best||n.t>best.t))best=n}return best?best.cliff:""}
+function chartView(){
+  const last=S.profile.lastNode&&byId[S.profile.lastNode];
+  const prog=N.some(x=>status(x.id)!=="none");
+  let side;
+  if(prog&&last){
+    const n=peek(last.id)||{};const days=prevLast?Math.floor((Date.now()-prevLast)/864e5):0;
+    const cliff=n.cliff||lastCliff()||(n.max>=7?last.cl:"");
+    side=`<aside class="card"><p class="kick">${days>=1?`Back after ${days} day${days>1?"s":""}. Nothing was lost.`:"Pick up where you left off."}</p><h3>${esc(last.t)}</h3><p class="mute">Stopped at: ${PH[n.phase||0]}${n.min?` · ${fmtMin(n.min)} underwater so far`:""}</p>${n.built?`<p><b>You built:</b> ${esc(n.built)}</p>`:""}${cliff?`<p><b>Your open question:</b> ${esc(cliff)}</p>`:""}${S.profile.plan?`<p class="mute small">Your re-entry trigger: ${esc(S.profile.plan)}</p>`:""}<div class="row"><button class="btn-p" data-act="decomp">Decompression check: 3 questions</button><a class="btn" href="#dive-${last.id}">Resume dive</a></div><div id="dq"></div></aside>`;
+  }else{
+    const f=N[0];
+    side=`<aside class="card"><p class="kick">Your first dive</p><h3>${esc(f.t)}</h3><p>${esc(f.hook)}</p><div class="row"><a class="btn btn-p" href="#dive-${f.id}">Dive in</a></div><p class="mute small">Or jump anywhere on the chart below. Each dive lists what it assumes, and nothing is locked.</p></aside>`;
+  }
+  return `<section class="hero"><div class="wrap hgrid"><div><h1>Learn AI from zero to the frontier, one deep dive at a time.</h1><p class="lede">Each dive is a multi-hour expedition: a hard problem before any explanation, a dense reveal, something real built, a boss fight, then a mastery gate. No streaks, no daily chores, no hand-holding.</p>${fuelHTML()}</div>${side}</div></section>
+  <section aria-label="Dive chart">${ZONES.map((z,i)=>`<div class="zone" style="background:${z.c}"><div class="wrap zg"><div class="zl"><h2>${z.n}</h2><p class="dep">${z.d}</p><p>${z.s}</p></div><div class="nodes">${N.filter(x=>x.z===i).map(cardHTML).join("")}</div></div></div>`).join("")}</section>`;
+}
+
+function phaseHTML(x,n,p){
+  const lv=S.profile.level;
+  if(p===0)return `<p class="hk">${esc(x.hook)}</p><p class="mute">Next you'll attack the core problem before anything is explained. Failing first is the method, not a detour.</p>`;
+  if(p===1)return `<h2>Attempt first</h2><p class="chal">${esc(x.ch)}</p><label for="att">Your attempt. Sketches, pseudo-code and wild guesses all count.</label><textarea id="att" data-f="attempt" rows="8">${esc(n.attempt||"")}</textarea><div class="row"><button class="btn-p ai" data-act="attfb">Get feedback without spoilers</button></div><div class="md" id="attfb">${n.attFb?md(n.attFb):""}</div><p class="mute small">A wrong attempt isn't wasted: trying before you're taught makes the explanation that follows stick better (the pretesting effect).</p>`;
+  if(p===2)return `<h2>The reveal</h2><div class="chips">${x.cs.map(c=>`<button class="chip" data-act="deep" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div><p class="mute small">Tap any concept to go deeper with the tutor.</p><div class="row ai"><button class="btn-p" data-act="brief">${n.brief?"Regenerate at intensity "+lv:"Generate my briefing"}</button></div><div class="md" id="brief">${n.brief?md(n.brief):""}</div><p class="noai mute">Your briefing is written by the AI tutor: add a free Gemini key in <a href="#settings">Settings</a> to turn it on. Meanwhile, the primary sources below cover every concept.</p><h3>Primary sources</h3><ul class="res">${x.r.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul>`;
+  if(p===3)return `<h2>${esc(x.b)}</h2><ol class="ms">${x.ms.map((m,i)=>`<li><label><input type="checkbox" data-act="ms" data-i="${i}" ${(n.ms||[]).includes(i)?"checked":""}><span>${esc(m)}</span></label><button class="nudge ai" data-act="hint" data-i="${i}">Nudge${(n.hints&&n.hints[i]||[]).length?" again":""}</button><div id="h${i}">${(n.hints&&n.hints[i]||[]).map(h=>`<div class="hint md">${md(h)}</div>`).join("")}</div></li>`).join("")}</ol><label for="built">What you built, in a sentence or two</label><textarea id="built" data-f="built" rows="3">${esc(n.built||"")}</textarea><label for="repo">Repository or demo link</label><input id="repo" type="url" data-f="repo" placeholder="https://github.com/…" value="${esc(n.repo||"")}"><p class="mute small">Nudges escalate: a question first, then the concept to look up, then a sketch. Never the full answer unless you ask the tutor for it.</p>`;
+  if(p===4)return `<h2>Boss fight</h2><p class="mute">Call your confidence, then answer. Questions from earlier dives are mixed in on purpose.</p><div id="bossq"></div><div class="row ai"><button class="btn-p" data-act="harder">Generate a harder round</button></div>`;
+  if(p===5)return `<h2>Explain it back</h2><p class="chal">Explain ${esc(x.t.toLowerCase())} to a sharp 14-year-old who keeps interrupting with "but why?" Cover ${esc(x.cs.slice(0,3).join(", "))}. No notes.</p><textarea data-f="explain" rows="10" aria-label="Your explanation">${esc(n.explain||"")}</textarea><div class="row ai"><button class="btn-p" data-act="crit">Get a critique</button></div><div class="md" id="crit">${n.exFb?md(n.exFb):""}</div><p class="noai mute">Self-check: underline every term you used but couldn't define on the spot. Those are your gaps.</p>`;
+  if(p===6){const all=GATE.every((g,i)=>(n.gate||[]).includes(i));return `<h2>Mastery gate</h2><p class="chal">${esc(x.g)}</p><ul class="gate">${GATE.map((g,i)=>`<li><label><input type="checkbox" data-act="gate" data-i="${i}" ${(n.gate||[]).includes(i)?"checked":""}> ${g}</label></li>`).join("")}</ul>${n.mastered?`<p class="won">Mastered on ${esc(n.mDate)}. Depth logged.</p>`:`<div class="row"><button class="btn-p" data-act="master" ${all?"":"disabled"}>Mark as mastered</button></div>`}<p class="mute small">Going fast is fine. Skipping gaps isn't. This gate is where you find out which one you did.</p>`}
+  const nx=N.filter(k=>k.needs.includes(x.id));
+  return `<h2>Cliffhanger</h2><p class="hk">${esc(x.cl)}</p><label for="cliff">Or write your own open question. It greets you when you come back.</label><textarea id="cliff" data-f="cliff" rows="3">${esc(n.cliff||"")}</textarea><label for="plan">Re-entry trigger: when will the next burst happen?</label><input id="plan" type="text" data-pf="plan" placeholder="Saturday morning, after coffee" value="${esc(S.profile.plan||"")}"><p class="mute small">Concrete "when X happens, I'll do Y" plans measurably raise follow-through (implementation intentions).</p><h3>Where this leads</h3>${nx.length?`<div class="nexts">${nx.map(cardHTML).join("")}</div>`:`<p><a href="#chart">Back to the chart</a> to pick any dive.</p>`}<div class="row"><a class="btn btn-p" href="#chart">Surface</a></div>`;
+}
+function diveView(id){
+  const x=byId[id],n=nd(id),p=n.phase||0,z=ZONES[x.z],end=PLAN[S.profile.burst]??4;
+  if(S.profile.lastNode!==id){S.profile.lastNode=id;save("profile")}
+  const bl=(FUEL.find(f=>f[0]===S.profile.burst)||FUEL[1])[1];
+  return `<section class="dh" style="background:${z.c}"><div class="wrap"><a class="back" href="#chart">← Chart</a><p class="dep">${z.n} · ${z.d}</p><h1>${esc(x.t)}</h1><p class="lede">${esc(x.s)}</p><p class="meta">~${x.h} hours${x.needs.length?" · Assumes "+x.needs.map(k=>`<a href="#dive-${k}">${esc(byId[k].t)}</a>`).join(", "):""}</p>
+  <div class="rail scroll" role="tablist" aria-label="Dive phases">${PH.map((l,j)=>`<button role="tab" data-act="phase" data-p="${j}" aria-selected="${j===p}" class="${j===p?"on":""} ${j<=end?"plan":""} ${j<(n.max||0)?"done":""}">${l}</button>`).join("")}</div>
+  <p class="mute small">This ${bl} burst covers ${PH[0]} → ${PH[end]}. Brighter phases are in today's plan.</p></div></section>
+  <section class="wrap"><div class="panel" id="panel">${phaseHTML(x,n,p)}</div>
+  <div class="acts"><button class="ai" data-act="easy">Too easy: escalate</button><button class="ai" data-act="stuck">Stuck: nudge me</button><span class="int">Intensity <button data-act="lv" data-d="-1" aria-label="Lower intensity">−</button><b id="lv">${S.profile.level}</b>/5<button data-act="lv" data-d="1" aria-label="Raise intensity">+</button></span>${p<7?`<button class="btn-p go" data-act="next">Next: ${PH[p+1]} →</button>`:""}</div></section>`;
+}
+
+function logView(){
+  const all=Object.values(S.n),tot=all.reduce((a,n)=>a+(n.min||0),0);
+  const built=N.filter(x=>peek(x.id)&&(peek(x.id).built||peek(x.id).repo));
+  const qs=N.filter(x=>peek(x.id)&&peek(x.id).cliff);
+  const days={};for(const e of S.profile.log){(days[e.d]=days[e.d]||{m:0,n:new Set()}).m+=e.m;days[e.d].n.add(e.n)}
+  const dk=Object.keys(days).sort().reverse().slice(0,20),mx=Math.max(1,...dk.map(d=>days[d].m));
+  const fd=d=>new Date(d+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  const link=u=>/^https:\/\//.test(u||"")?` <a href="${esc(u)}" target="_blank" rel="noopener">Open</a>`:"";
+  return `<section class="lh"><div class="wrap"><h1>Logbook</h1><p class="lede">Time underwater, things built, questions left open. There's no streak to break: the gaps between bursts work as spacing, and spacing helps memory.</p><div class="figs"><div><b>${(tot/60).toFixed(1)}</b><span>hours underwater</span></div><div><b>${N.filter(x=>status(x.id)==="mastered").length}</b><span>of ${N.length} dives mastered</span></div><div><b>${N.filter(x=>status(x.id)==="started").length}</b><span>dives in progress</span></div><div><b>${built.length}</b><span>things built</span></div></div></div></section>
+  <section class="wrap sec"><h2>What you built</h2>${built.length?`<ul class="lst">${built.map(x=>{const n=peek(x.id);return `<li><b>${esc(x.t)}</b>${esc(n.built||"")}${link(n.repo)}</li>`}).join("")}</ul>`:`<p class="mute">Nothing yet. The first dive ends with a working chatbot.</p>`}</section>
+  <section class="wrap sec"><h2>Open questions you left yourself</h2>${qs.length?`<ul class="lst">${qs.map(x=>`<li><b>${esc(x.t)}</b>${esc(peek(x.id).cliff)}</li>`).join("")}</ul>`:`<p class="mute">Each dive ends on a cliffhanger. Yours collect here.</p>`}</section>
+  <section class="wrap sec"><h2>Bursts</h2>${dk.length?`<div class="bars">${dk.map(d=>`<div class="r"><span class="mute">${fd(d)}</span><div><i style="width:${Math.max(3,days[d].m/mx*100)}%"></i>${fmtMin(days[d].m)} · ${[...days[d].n].map(k=>esc(byId[k]?byId[k].t:k)).join(", ")}</div></div>`).join("")}</div>`:`<p class="mute">Time counts automatically while a dive is open and you're active.</p>`}
+  <details><summary>Back up or move your progress</summary><p class="mute">Copy a backup, or paste one to restore it here.</p><div class="row"><button data-act="dlx">Download backup file</button><button data-act="copyx">Copy as text</button></div><label for="impf">Restore from a backup file</label><input id="impf" type="file" accept="application/json,.json"><textarea id="imp" rows="4" aria-label="Paste a backup" placeholder="Paste a backup here"></textarea><div class="row"><button data-act="imp" id="impb">Restore from backup</button></div></details></section>`;
+}
+
+const PR=[
+ ["Problem first, explanation second","Productive failure","Every dive opens with a challenge you can't fully solve yet, and the reveal begins by comparing your attempt with the canonical solution.","A 2021 meta-analysis of 53 studies (Sinha and Kapur) found problem solving before instruction beat the reverse on conceptual understanding, most strongly when designed around productive failure. It favored instruction-first for young children and generic skills.","https://doi.org/10.3102/00346543211019105"],
+ ["Failed attempts prime learning","The pretesting effect","Attempt boxes and confidence calls come before explanations.","Unsuccessful attempts to answer before studying improved later recall of that material (Richland, Kornell and Kao, 2009; Kornell, Hays and Bjork, 2009).","https://pubmed.ncbi.nlm.nih.gov/19751074/"],
+ ["Retrieve, don't reread","Practice testing","Boss fights and decompression checks replace review pages.","Dunlosky and colleagues' 2013 review rated practice testing among the most useful techniques and rereading among the least.","https://doi.org/10.1177/1529100612453266"],
+ ["Spacing without streaks","Distributed practice","Every return opens with a decompression check on older dives, so the gaps between your bursts become spacing.","A large meta-analysis (Cepeda and colleagues, 2006) found spaced review consistently outperforms massed review.","https://doi.org/10.1037/0033-2909.132.3.354"],
+ ["Mix it up","Interleaving","Boss fights mix in questions from earlier dives.","Mixing problem types feels harder but improves later discrimination and retention (Rohrer and Taylor, 2007).",""],
+ ["Confident mistakes are gold","The hypercorrection effect","You call your confidence before answering; confident misses get flagged.","Errors made with high confidence are more likely to be corrected after feedback than low-confidence ones (Butterfield and Metcalfe, 2001; widely replicated).",""],
+ ["Scaffolding that gets out of the way","The expertise reversal effect","An intensity dial, nudges only on request, and a Too easy button that escalates.","Guidance that helps novices can hinder learners who already have relevant knowledge (Kalyuga and colleagues, 2003).",""],
+ ["Explain it to learn it","Self-explanation","The Explain it back phase, critiqued by the tutor.","Learners prompted to explain material to themselves understood it more deeply (Chi and colleagues, 1994).","https://doi.org/10.1207/s15516709cog1803_3"],
+ ["Curiosity as fuel","Curiosity and memory","Every dive ends on a cliffhanger that greets you on return.","Curiosity states improved memory, even for incidental material learned during them (Gruber, Gelman and Ranganath, 2014).","https://doi.org/10.1016/j.neuron.2014.08.060"],
+ ["Payoff now, not later","Delay aversion","Feedback within seconds at every phase: short loops inside a long session.","A preference for immediate over delayed rewards is well documented in ADHD research (meta-analysis: Marx and colleagues, 2021), so the app never makes you wait for payoff.",""],
+ ["Plan the return, not the routine","Implementation intentions","A re-entry trigger you set at the end of each dive.","Specific if-then plans reliably improve goal follow-through (Gollwitzer and Sheeran, 2006 meta-analysis).",""],
+ ["Whole game first","Junior versions of the real thing","Your first hour ends with a working AI app, and theory arrives when a project needs it.","Perkins (Making Learning Whole, 2009); the same design runs fast.ai's course.",""],
+ ["A tutor that adapts","One-to-one tutoring","An AI tutor tuned to your intensity, current dive and phase.","Bloom's 1984 'two sigma' result showed tutoring far outperforming classrooms; later work suggests the true effect is smaller but still large.","https://doi.org/10.3102/0013189X013006004"]
+];
+function methodView(){
+  return `<section class="lh"><div class="wrap"><h1>Why it works this way</h1><p class="lede">Every feature in Deep End maps to a finding from learning science. Where the evidence is weaker than it sounds, it says so.</p></div></section>
+  <section class="wrap sec">${PR.map(([h,k,d,e,u])=>`<div class="pr"><div><h3>${h}</h3><p class="mute">${k}</p></div><div><p>${d}</p><p class="mute">${e}${u?` <a href="${u}" target="_blank" rel="noopener">Source</a>`:""}</p></div></div>`).join("")}
+  <div class="pr"><div><h3>Caveats, plainly</h3></div><div><p>Productive failure needs some prior knowledge, so the Surface dives lean on building rather than theory. The Zeigarnik effect (unfinished tasks are remembered better) has a shaky replication record, so cliffhangers lean on the curiosity research instead. Matching teaching to "learning styles" has little support, so Deep End adapts to pace, challenge and interest, not to styles.</p></div></div></section>`;
+}
+
+/* ---------- quizzes ---------- */
+const QZ={};
+const toQ=(x,i)=>({q:x.q[i][0],o:x.q[i][1],a:0,why:x.q[i][2],src:x.id});
+function order(q){const idx=q.o.map((_,i)=>i);let h=parseInt(hash(q.q),36)||1;for(let i=idx.length-1;i>0;i--){h=(h*1103515245+12345)>>>0;const j=h%(i+1);[idx[i],idx[j]]=[idx[j],idx[i]]}return idx}
+function qHTML(x,i,z,here){
+  return `<div class="q" data-z="${z}" data-i="${i}"><p class="qq">${esc(x.q)}${x.src&&x.src!==here&&byId[x.src]?`<small>From ${esc(byId[x.src].t)}</small>`:""}</p><div class="conf" role="group" aria-label="Confidence"><span>Confidence:</span>${["Sure","Think so","Guessing"].map((c,j)=>`<button data-act="conf" data-c="${j}" class="${j===1?"on":""}">${c}</button>`).join("")}</div><div class="opts">${order(x).map(k=>`<button data-act="pick" data-k="${k}">${esc(x.o[k])}</button>`).join("")}</div><div class="why"></div></div>`;
+}
+function mountQuiz(id,qs,here,append){
+  const el=document.getElementById(id);if(!el)return;
+  if(!append||!QZ[id])QZ[id]={qs:[],conf:{}};
+  const z=QZ[id],start=z.qs.length;z.qs.push(...qs);
+  const html=qs.map((x,j)=>qHTML(x,start+j,id,here)).join("");
+  if(append)el.insertAdjacentHTML("beforeend",html);else el.innerHTML=html||'<p class="mute">No questions yet.</p>';
+}
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+function pool(ids){const out=[];for(const id of ids){const x=byId[id];x.q.forEach((_,i)=>out.push(toQ(x,i)))}return out}
+function weak(q){const n=peek(q.src),r=n&&n.quiz&&n.quiz[hash(q.q)];return r?(r.c?2:0):1}
+function decompQs(){const v=N.filter(x=>status(x.id)!=="none").map(x=>x.id);return shuf(pool(v)).sort((a,b)=>weak(a)-weak(b)).slice(0,3)}
+function bossQs(id){const others=N.filter(x=>x.id!==id&&status(x.id)!=="none").map(x=>x.id);return shuf([...pool([id]),...shuf(pool(others)).slice(0,2)])}
+
+/* ---------- Claude ---------- */
+let ctrl=null,chat=[];
+function SYS(){
+  const x=cur&&byId[cur],n=cur&&peek(cur);
+  return `You are the tutor inside Deep End, an app taking one learner from zero to expert in AI. Learner profile: learns in intense multi-hour bursts; disengages when bored or spoon-fed; wants dense, challenging material with no padding and no generic beginner tone; believes they can learn anything and wants to be pushed. Intensity setting ${S.profile.level}/5 (${LV[S.profile.level]}). ${x?`Current dive: "${x.t}" (${x.s}); phase: ${PH[n.phase||0]}; concepts: ${x.cs.join("; ")}.`:"No dive open."} Rules: be concise and information-dense; show concrete code (Python) or math when it clarifies; if they ask for something they could derive, give a pointed hint first unless they say "just tell me"; correct misconceptions bluntly but kindly; end with one sharp follow-up question or rabbit hole. Format in Markdown: short paragraphs, lists, \`inline code\`, fenced code blocks.`;
+}
+function errMsg(e){const c=e&&e.code;if(c==="bad_key")return"Google rejected the key or model. Check Settings.";if(c==="rate_limited")return"Free-tier limit reached. Give it a minute, then try again.";if(e&&e.name==="TypeError")return"No connection to the AI tutor. Check your internet.";return"That didn't go through. Try again."}
+async function gen(prompt,el,btn){
+  if(!sample||!el)return null;if(btn)btn.disabled=true;
+  el.innerHTML='<p class="mute">Thinking…</p>';
+  try{const r=await sample(prompt,{onText:({text})=>{el.innerHTML=md(text)},modelTier:"default"});el.innerHTML=md(r.text);return r.text}
+  catch(e){el.innerHTML=`<p class="mute">${esc(errMsg(e))}</p>`;return null}
+  finally{if(btn)btn.disabled=false}
+}
+function openTutor(){const t=$('#tutor');t.hidden=false;$('#tctx').textContent=cur?byId[cur].t:"General";if(!chat.length)renderChat();setTimeout(()=>{const i=$('#tin');if(i&&sample)i.focus()},50)}
+function renderChat(){
+  const l=$('#tlog');
+  l.innerHTML=chat.length?chat.map(m=>`<div class="msg ${m.role==="user"?"u":"a"} md">${m.role==="user"?esc(m.content).replace(/\n/g,"<br>"):md(m.content)}</div>`).join(""):`<p class="mute">Ask anything: a concept, your code, a paper. Use the chips below to go deeper, demand the math, or make it harder.</p>`;
+  l.scrollTop=l.scrollHeight;
+}
+async function send(text){
+  text=(text||"").trim();if(!text)return;openTutor();
+  chat.push({role:"user",content:text});renderChat();
+  if(!sample){$('#tlog').insertAdjacentHTML("beforeend",'<p class="mute">The tutor is off. Add a free Gemini key in <a href="#settings" data-act="tclose">Settings</a>.</p>');return}
+  if(ctrl)ctrl.abort();ctrl=new AbortController();
+  const l=$('#tlog');const b=document.createElement("div");b.className="msg a md";b.innerHTML='<p class="mute">Thinking…</p>';l.appendChild(b);l.scrollTop=l.scrollHeight;
+  const msgs=[];for(const m of chat.slice(-16)){const last=msgs[msgs.length-1];if(last&&last.role===m.role)last.content+="\n\n"+m.content;else msgs.push({role:m.role,content:m.content})}
+  while(msgs.length&&msgs[0].role!=="user")msgs.shift();
+  msgs[0]={role:"user",content:SYS()+"\n\n---\n\n"+msgs[0].content};
+  try{const r=await sample(msgs,{onText:({text})=>{b.innerHTML=md(text);l.scrollTop=l.scrollHeight},signal:ctrl.signal,cache:false});chat.push({role:"assistant",content:r.text});b.innerHTML=md(r.text)}
+  catch(e){if(e&&e.name==="AbortError")return;b.innerHTML=`<p class="mute">${esc(errMsg(e))}</p>`}
+}
+const TCH=[["Go deeper","Go deeper on what we just discussed. Show the mechanism underneath."],["Show the math","Show me the math behind this, properly, with a worked example."],["Build it from scratch","How would I build this from scratch in Python? Outline it and give me the hardest part as code."],["Original paper","Which original paper or primary source introduced this, and what's the one figure or equation I should read first?"],["Quiz me hard","Quiz me with one hard question on this. Wait for my answer before revealing anything."],["Make it harder","This is too easy. Give me a stretch problem that would make an expert pause. Don't solve it."]];
+$('#tchips').innerHTML=TCH.map(([l],i)=>`<button class="chip" data-act="tchip" data-i="${i}">${l}</button>`).join("");
+
+/* ---------- AI tutor: optional, Gemini API free tier, key kept in this browser ---------- */
+const GK="deepend.gemini",GBASE="https://generativelanguage.googleapis.com/v1beta/";
+let G={key:"",model:"",models:[]};
+try{G=Object.assign(G,JSON.parse(localStorage.getItem(GK)||"{}"))}catch(e){}
+let sample=null;
+function saveG(){try{localStorage.setItem(GK,JSON.stringify(G))}catch(e){}}
+function gErr(status){const e=new Error("Gemini error "+status);e.code=status===429?"rate_limited":(status===400||status===401||status===403||status===404)?"bad_key":"failed";return e}
+function toContents(input){const arr=typeof input==="string"?[{role:"user",content:input}]:input;return arr.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:String(m.content)}]}))}
+const partsText=j=>((j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
+async function gStream(input,opts){
+  opts=opts||{};
+  const res=await fetch(GBASE+"models/"+encodeURIComponent(G.model)+":streamGenerateContent?alt=sse",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":G.key},body:JSON.stringify({contents:toContents(input)}),signal:opts.signal});
+  if(!res.ok)throw gErr(res.status);
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf="",text="";
+  const eat=line=>{line=line.trim();if(!line.startsWith("data:"))return;const d=line.slice(5).trim();if(!d||d==="[DONE]")return;try{const t=partsText(JSON.parse(d));if(t){text+=t;if(opts.onText)opts.onText({text,delta:t})}}catch(e){}};
+  for(;;){const r=await rd.read();if(r.done)break;buf+=dec.decode(r.value,{stream:true});let i;while((i=buf.indexOf("\n"))>=0){eat(buf.slice(0,i));buf=buf.slice(i+1)}}
+  eat(buf);
+  return{text,truncated:false};
+}
+gStream.json=async(input,opts)=>{
+  opts=opts||{};
+  const res=await fetch(GBASE+"models/"+encodeURIComponent(G.model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":G.key},body:JSON.stringify({contents:toContents(input),generationConfig:{responseMimeType:"application/json"}}),signal:opts.signal});
+  if(!res.ok)throw gErr(res.status);
+  const t=partsText(await res.json());return JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
+};
+function enableAI(){sample=G.key&&G.model?gStream:null;document.body.classList.toggle("ai",!!sample)}
+enableAI();
+const ver=id=>{const m=id.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
+async function listModels(key){
+  const res=await fetch(GBASE+"models?pageSize=200",{headers:{"x-goog-api-key":key}});
+  if(!res.ok)throw gErr(res.status);
+  const all=((await res.json()).models||[]).map(m=>({id:String(m.name||"").replace(/^models\//,""),g:m.supportedGenerationMethods||null})).filter(m=>/^gemini/i.test(m.id)&&!/(image|tts|audio|live|embed|robotics|computer|veo|imagen)/i.test(m.id));
+  const gen=all.filter(m=>!m.g||m.g.includes("generateContent"));
+  return gen.map(m=>m.id).sort((a,b)=>ver(b)-ver(a));
+}
+function pickModel(ids){
+  const stable=ids.filter(i=>/flash/i.test(i)&&!/(lite|preview|exp)/i.test(i));
+  return stable[0]||ids.find(i=>/flash/i.test(i))||ids[0]||"";
+}
+async function gConnect(){
+  const inp=$('#gkey'),st=$('#gstat'),key=(inp&&inp.value||"").trim();
+  if(!key){toast("Paste a key first.");return}
+  st.textContent="Connecting…";
+  try{
+    const ids=await listModels(key);
+    if(!ids.length){st.textContent="That key works, but no text models are available to it.";return}
+    G.key=key;G.models=ids;G.model=ids.includes(G.model)?G.model:pickModel(ids);saveG();enableAI();
+    st.textContent="Testing "+G.model+"…";
+    const r=await gStream("Reply with exactly one word: ready");
+    render();const s2=$('#gstat');if(s2)s2.textContent="Connected · model "+G.model+(r.text?" · test reply: "+r.text.trim().slice(0,40):"");
+  }catch(e){st.textContent=e.code==="bad_key"?"Google rejected that key. Check you copied all of it.":errMsg(e)}
+}
+function settingsView(){
+  const opts=(G.models||[]).map(m=>`<option value="${esc(m)}" ${m===G.model?"selected":""}>${esc(m)}</option>`).join("");
+  return `<section class="lh"><div class="wrap"><h1>Settings</h1><p class="lede">Deep End runs entirely in this browser. Your progress stays on this device; the backup in the Logbook moves it between devices.</p></div></section>
+  <section class="wrap sec"><h2>AI tutor</h2><p>The tutor writes your briefings, gives spoiler-free feedback, critiques your explanations and generates harder boss fights. It runs on Google's Gemini API, which has a free tier with no card required.</p>
+  <ol class="res"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with a Google account.</li><li>Create an API key and copy it.</li><li>Paste it below. It's stored only in this browser and sent only to Google.</li></ol>
+  <label for="gkey">Gemini API key</label><input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" value="${esc(G.key)}">
+  <div class="row"><button class="btn-p" data-act="gsave">${G.key?"Reconnect":"Save and connect"}</button>${G.key?'<button data-act="gdel">Remove key</button>':""}</div>
+  <p id="gstat" class="mute" aria-live="polite">${G.key&&G.model?"Connected · model "+esc(G.model):"The tutor is off."}</p>
+  ${opts?`<label for="gmodel">Model</label><select id="gmodel">${opts}</select><p class="mute small">Flash models are fast and get the most generous free limits. If you hit limits often, try a "lite" model.</p>`:""}
+  <p class="mute small">On the free tier, Google caps requests per minute and may use what you send to improve its products. Don't paste anything private into the tutor.</p></section>`;
+}
+
+/* ---------- router ---------- */
+let cur=null;
+function render(){
+  const h=location.hash.slice(1)||"chart";cur=null;let html;
+  if(h.startsWith("dive-")&&byId[h.slice(5)]){cur=h.slice(5);html=diveView(cur)}
+  else if(h==="log")html=logView();else if(h==="settings")html=settingsView();else if(h==="method")html=methodView();else html=chartView();
+  app.innerHTML=html;
+  document.querySelectorAll("[data-nav]").forEach(a=>{const on=a.dataset.nav===h||(h.startsWith("dive-")&&a.dataset.nav==="chart")||(a.dataset.nav==="chart"&&!["log","method","settings"].includes(h)&&!h.startsWith("dive-"));on?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});
+  if(cur&&(peek(cur).phase||0)===4)mountQuiz("bossq",bossQs(cur),cur);
+  const rt=document.querySelector(".rail .on");if(rt)rt.scrollIntoView({block:"nearest",inline:"center"});
+  if(!$('#tutor').hidden)$('#tctx').textContent=cur?byId[cur].t:"General";
+}
+window.addEventListener("hashchange",()=>{render();window.scrollTo(0,0)});
+
+let toastT=0;
+function toast(t,ms){$('#toastT').textContent=t;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').hidden=true},ms||5000)}
+function setPhase(j,scroll){const n=nd(cur);n.phase=j;n.max=Math.max(n.max||0,j);save(cur);render();if(scroll){const p=$('#panel');if(p)p.scrollIntoView({block:"start"})}}
+
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-act]");if(!t)return;
+  const a=t.dataset.act,x=cur&&byId[cur],n=cur&&nd(cur);
+  if(a==="fuel"){S.profile.burst=t.dataset.v;save("profile");render()}
+  else if(a==="ask")openTutor();
+  else if(a==="tclose")$('#tutor').hidden=true;
+  else if(a==="toastx")$('#toast').hidden=true;
+  else if(a==="tchip")send(TCH[+t.dataset.i][1]);
+  else if(a==="phase")setPhase(+t.dataset.p,false);
+  else if(a==="next")setPhase(Math.min(7,(n.phase||0)+1),true);
+  else if(a==="lv"){S.profile.level=Math.max(1,Math.min(5,S.profile.level+ +t.dataset.d));save("profile");const b=$('#lv');if(b)b.textContent=S.profile.level}
+  else if(a==="easy"){S.profile.level=Math.min(5,S.profile.level+1);save("profile");const b=$('#lv');if(b)b.textContent=S.profile.level;send(`This is too easy. Escalate: give me a harder version of what I'm doing in the "${PH[n.phase||0]}" phase of "${x.t}", a stretch challenge that would make an expert pause. Don't solve it.`)}
+  else if(a==="stuck")send(`I'm stuck in the "${PH[n.phase||0]}" phase of "${x.t}". Give me the smallest nudge that gets me moving: a question or a pointer, not the answer.`);
+  else if(a==="deep")send(`Go deeper on "${t.dataset.c}" in the context of ${x.t}. Show me the mechanism, the math or code if it helps, and one thing most explanations get wrong.`);
+  else if(a==="attfb"){
+    const r=await gen(`${SYS()}\n\nTask: respond to the learner's attempt at a challenge they tried BEFORE any instruction (productive failure). Do NOT reveal the full solution. Give three short parts: **Promising:** what in their thinking is on the right track. **Missing:** the key consideration they haven't addressed, phrased as a pointed question. **Temperature:** cold, warm or hot, with one sentence why. Under 150 words.\n\nChallenge: ${x.ch}\n\nTheir attempt:\n"""${n.attempt||"(empty: they haven't written anything yet; tell them to commit to a guess first)"}"""`,$('#attfb'),t);
+    if(r){n.attFb=r;save(cur)}
+  }
+  else if(a==="brief"){
+    const len={"90":"500–700","3h":"800–1,100","6h":"1,100–1,500"}[S.profile.burst]||"800–1,100";
+    const r=await gen(`${SYS()}\n\nTask: write the briefing (the reveal) for this dive.\nDive: ${x.t}: ${x.s}\nConcepts to cover: ${x.cs.join("; ")}\nThe challenge they attempted before any instruction: ${x.ch}\nTheir attempt: """${n.attempt||"(skipped)"}"""\n\nStructure:\n## Your attempt vs. the canonical answer\nWhat they got right, what was missing, and why the canonical approach works (2–5 sentences; if they skipped, give the canonical answer crisply).\n## The concepts\nDensely, in a logical build-up, with small runnable Python snippets or math where they clarify. Intensity ${S.profile.level}/5: ${LV[S.profile.level]}.\n## Rabbit holes\nThree specific go-deeper threads: a derivation, a primary source, a from-scratch build.\nLength: ${len} words. No preamble, no motivational filler.`,$('#brief'),t);
+    if(r){n.brief=r;save(cur);t.textContent="Regenerate at intensity "+S.profile.level}
+  }
+  else if(a==="hint"){
+    const i=+t.dataset.i;n.hints=n.hints||{};const have=n.hints[i]||[];const k=Math.min(3,have.length+1);
+    const box=document.createElement("div");box.className="hint md";$('#h'+i).appendChild(box);
+    const r=await gen(`${SYS()}\n\nThe learner is working on the build project "${x.b}". Milestone: "${x.ms[i]}". Give nudge ${k} of 3: ${["a single pointed question that redirects their thinking","the concept, function or API they need, with a one-line pointer and no full code","a near-solution sketch in pseudo-code"][k-1]}. ${have.length?"Earlier nudges they already saw:\n"+have.join("\n---\n"):""}\nUnder 80 words.`,box,t);
+    if(r){n.hints[i]=[...have,r];save(cur);t.textContent="Nudge again"}else box.remove();
+  }
+  else if(a==="crit"){
+    const r=await gen(`${SYS()}\n\nTask: critique the learner's explanation like a demanding but fair examiner. Give: **Misconceptions** (anything wrong), **Gaps** (important things missing), **Vague spots** (terms used without real understanding), scores for accuracy and depth from 1 to 5, and **One question** that would expose their remaining gap. Under 200 words.\n\nTopic: ${x.t}; key concepts: ${x.cs.join("; ")}\n\nTheir explanation:\n"""${n.explain||"(empty)"}"""`,$('#crit'),t);
+    if(r){n.exFb=r;save(cur)}
+  }
+  else if(a==="harder"){
+    if(!sample)return;t.disabled=true;t.textContent="Generating…";
+    const prev=N.filter(k=>k.id!==cur&&status(k.id)!=="none").map(k=>k.t);
+    const prompt=`${SYS()}\n\nTask: write 4 hard multiple-choice questions for a boss fight. ${prev.length?`3 on this dive and 1 interleaved from an earlier dive (${prev.join("; ")})`:"All 4 on this dive"}. Test understanding and application, not trivia; include at least one code-reading or numerical question. Each has 4 options with exactly one correct; vary the position of the correct one. Return only JSON: {"questions":[{"q":"...","options":["...","...","...","..."],"answer":0,"why":"one or two sentences"}]}`;
+    try{
+      let v;try{v=await sample.json(prompt,{modelTier:"default"})}catch(er){if(er&&er.code)throw er;const r=await sample(prompt,{modelTier:"default"});v=JSON.parse(r.text.slice(r.text.indexOf("{"),r.text.lastIndexOf("}")+1))}
+      const qs=(v&&Array.isArray(v.questions)?v.questions:[]).filter(q=>q&&typeof q.q==="string"&&Array.isArray(q.options)&&q.options.length>=2&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length).map(q=>({q:q.q,o:q.options.map(String),a:q.answer,why:String(q.why||""),src:cur}));
+      if(qs.length)mountQuiz("bossq",qs,cur,true);else toast("The tutor returned no usable questions. Try again.");
+    }catch(er){toast(errMsg(er))}
+    t.disabled=false;t.textContent="Generate a harder round";
+  }
+  else if(a==="decomp"){const qs=decompQs();t.hidden=true;mountQuiz("dq",qs,null)}
+  else if(a==="conf"){const q=t.closest(".q");QZ[q.dataset.z].conf[q.dataset.i]=+t.dataset.c;q.querySelectorAll(".conf button").forEach(b=>b.classList.toggle("on",b===t))}
+  else if(a==="pick"){
+    const q=t.closest(".q"),z=QZ[q.dataset.z];if(!z)return;const i=+q.dataset.i,x2=z.qs[i];if(q.dataset.done)return;q.dataset.done=1;
+    const k=+t.dataset.k,ok=k===x2.a,conf=z.conf[i]??1;
+    q.querySelectorAll(".opts button").forEach(b=>{b.disabled=true;if(+b.dataset.k===x2.a)b.classList.add("ok");else if(b===t)b.classList.add("bad")});
+    q.querySelectorAll(".conf button").forEach(b=>b.disabled=true);
+    const lead=ok?(conf===2?"Correct, despite the guess. Lock it in: ":"Correct. "):(conf===0?"<b>High-confidence miss.</b> These are the errors most likely to stick once corrected, so read this twice: ":"Not quite. ");
+    q.querySelector(".why").innerHTML=lead+esc(x2.why);
+    if(x2.src&&byId[x2.src]){const sn=nd(x2.src);sn.quiz=sn.quiz||{};sn.quiz[hash(x2.q)]={c:ok?1:0,f:conf};save(x2.src)}
+  }
+  else if(a==="master"){n.mastered=true;n.mDate=new Date().toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});n.max=Math.max(n.max||0,7);save(cur);render();toast("Mastered. Depth logged.")}
+  else if(a==="dlx"){const bl=new Blob([JSON.stringify(S)],{type:"application/json"});const u=URL.createObjectURL(bl);const l=document.createElement("a");l.href=u;l.download="deep-end-backup-"+today()+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+  else if(a==="gsave")gConnect();
+  else if(a==="gdel"){G={key:"",model:"",models:[]};saveG();enableAI();render();toast("Key removed from this browser.")}
+  else if(a==="copyx"){try{await navigator.clipboard.writeText(JSON.stringify(S));toast("Backup copied.")}catch(er){const ta=$('#imp');ta.value=JSON.stringify(S);ta.select();toast("Copy blocked here: the backup is in the box below, selected.")}}
+  else if(a==="imp"){
+    let o;try{o=JSON.parse($('#imp').value)}catch(er){toast("That isn't a valid backup.");return}
+    if(!o||!o.profile||!o.n){toast("That isn't a valid backup.");return}
+    if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Tap again to overwrite current progress";return}
+    S={profile:o.profile,n:{}};for(const k in o.n)if(byId[k])S.n[k]=o.n[k];S.profile.log=S.profile.log||[];
+    save("profile");for(const k in S.n)save(k);render();toast("Progress restored.");
+  }
+});
+document.addEventListener("change",e=>{
+  const t=e.target,a=t.dataset.act;if(!cur||!a)return;const n=nd(cur),i=+t.dataset.i;
+  if(a==="ms"||a==="gate"){const f=a;const s=new Set(n[f]||[]);t.checked?s.add(i):s.delete(i);n[f]=[...s];save(cur);
+    if(a==="gate"){const all=GATE.every((g,j)=>n.gate.includes(j));const b=document.querySelector('[data-act=master]');if(b)b.disabled=!all}}
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.f&&cur){nd(cur)[t.dataset.f]=t.value;save(cur)}
+  if(t.dataset.pf){S.profile[t.dataset.pf]=t.value;save("profile")}
+});
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="gmodel"){G.model=t.value;saveG();enableAI();const st=$('#gstat');if(st)st.textContent="Connected · model "+G.model}
+  if(t.id==="impf"&&t.files&&t.files[0]){t.files[0].text().then(tx=>{$('#imp').value=tx;toast("Backup loaded. Tap Restore from backup to apply it.")})}});
+$('#tform').addEventListener("submit",e=>{e.preventDefault();const i=$('#tin');const v=i.value;i.value="";send(v)});
+$('#tin').addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('#tform').requestSubmit()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$('#tutor').hidden)$('#tutor').hidden=true});
+
+/* ---------- time underwater ---------- */
+let lastAct=Date.now(),sess=0,warned=false;
+["pointerdown","keydown","scroll"].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
+const tick=setInterval(()=>{
+  if(!cur||document.hidden||Date.now()-lastAct>6e5)return;
+  const n=nd(cur);n.min=(n.min||0)+1;
+  const d=today(),lg=S.profile.log,l=lg[lg.length-1];
+  if(l&&l.d===d&&l.n===cur)l.m++;else{lg.push({d,n:cur,m:1});if(lg.length>80)lg.splice(0,lg.length-80)}
+  save(cur);sess++;
+  if(sess===90&&!warned){warned=true;toast("90 minutes underwater. Stand up, drink some water, look at something far away. Then keep going if the fuel's there.",20000)}
+},60000);
+
+render();
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
