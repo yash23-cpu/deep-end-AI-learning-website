@@ -1,0 +1,594 @@
+"use strict";
+(()=>{
+/* ================= utilities ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const app=$("#app");
+const DAY=864e5;
+const dkey=(t=Date.now())=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dayNum=(t=Date.now())=>{const d=new Date(t);return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/DAY)};
+const fmtM=m=>Math.round(m).toLocaleString("en-US")+" m";
+const pct=x=>Math.round(x*100)+"%";
+const plural=(n,w,p)=>n+" "+(n===1?w:(p||w+"s"));
+const I={
+ check:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#6FF3DE"/><path d="M5 9.2l2.6 2.6L13 6.4" fill="none" stroke="#032" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ open:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/></svg>',
+ lock:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+ chev:'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+ map:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2v18M7 5h8M8 9h6M9 13h4M10 17h2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+ rev:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11a7 7 0 1 0 2.2-5.1M4 3.5V7h3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ lib:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 4h4v14H4zM9.5 4h4v14h-4zM15 5l3.4-.9 3 13.4-3.4.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" transform="translate(-1 0)"/></svg>',
+ log:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 18V9M9 18V4M14 18v-6M19 18V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+ set:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 2.5v3M11 16.5v3M2.5 11h3M16.5 11h3M5 5l2.1 2.1M14.9 14.9L17 17M5 17l2.1-2.1M14.9 7.1L17 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
+};
+
+/* ================= markdown + math ================= */
+const KX=(t,d)=>{try{return window.katex?katex.renderToString(t,{displayMode:d,throwOnError:false,strict:"ignore",trust:false,output:"html"}):esc(t)}catch(e){return esc(t)}};
+const PYKW=new Set("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" "));
+function hl(code,lang){
+  if(!/^(py|python|)$/.test(lang||""))return esc(code);
+  const re=/(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|[rbfu]{0,2}"(?:\\.|[^"\\\n])*"|[rbfu]{0,2}'(?:\\.|[^'\\\n])*')|(\b\d+(?:\.\d+)?(?:e[-+]?\d+)?\b)|([A-Za-z_]\w*)/g;
+  let out="",i=0,m;
+  while((m=re.exec(code))){out+=esc(code.slice(i,m.index));
+    if(m[1])out+=`<span style="color:#6f8c99;font-style:italic">${esc(m[1])}</span>`;
+    else if(m[2])out+=`<span style="color:#ffcf8a">${esc(m[2])}</span>`;
+    else if(m[3])out+=`<span style="color:#b7a6ff">${esc(m[3])}</span>`;
+    else if(PYKW.has(m[4]))out+=`<span style="color:#6FF3DE">${m[4]}</span>`;
+    else out+=esc(m[4]);
+    i=re.lastIndex}
+  return out+esc(code.slice(i));
+}
+function inl(s){
+  s=esc(s);
+  s=s.replace(/\*\*([^*]+?)\*\*/g,"<strong>$1</strong>");
+  s=s.replace(/(^|[^*\w])\*([^*\n]+?)\*(?!\w)/g,"$1<em>$2</em>");
+  s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+|#[^)\s]*)\)/g,(m,t,u)=>`<a href="${u}"${u[0]==="#"?"":' target="_blank" rel="noopener"'}>${t}</a>`);
+  return s;
+}
+function md(src){
+  if(!src)return"";
+  src=String(src).replace(/\\`/g,"`").replace(/\r/g,"");
+  const ph=[];const P=h=>{ph.push(h);return"\u0000"+(ph.length-1)+"\u0000"};
+  src=src.replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>"\n"+P(`<pre><code>${hl(c.replace(/\n$/,""),l)}</code></pre>`)+"\n");
+  src=src.replace(/`([^`\n]+)`/g,(m,c)=>P(`<code>${esc(c)}</code>`));
+  src=src.replace(/\$\$([\s\S]+?)\$\$/g,(m,t)=>P(KX(t.trim(),true)));
+  src=src.replace(/(^|[^\\$])\$([^$\n]+?)\$/g,(m,p,t)=>p+P(KX(t,false)));
+  src=src.replace(/\\\$/g,"$");
+  const L=src.split("\n");let h="",i=0;
+  const isBlock=l=>/^\s*$/.test(l)||/^:::/.test(l)||/^\u0002\d+\u0002$/.test(l.trim())||/^#{1,4}\s/.test(l)||/^\s*([-*]|\d+\.)\s/.test(l)||/^>\s?/.test(l)||/^\|/.test(l)||/^\u0000\d+\u0000$/.test(l.trim())&&/<pre|katex-display/.test(ph[+l.trim().slice(1,-1)]||"");
+  while(i<L.length){
+    let l=L[i];
+    if(/^\s*$/.test(l)){i++;continue}
+    let m;
+    if((m=l.match(/^(#{1,4})\s+(.*)/))){const n=Math.min(4,m[1].length+1);h+=`<h${n}>${inl(m[2])}</h${n}>`;i++;continue}
+    if(/^\u0000\d+\u0000$/.test(l.trim())&&/^<pre|katex-display/.test(ph[+l.trim().slice(1,-1)]||"")){h+=l.trim();i++;continue}
+    if(/^\u0002\d+\u0002$/.test(l.trim())){h+=l.trim();i++;continue}
+    if((m=l.match(/^:::(check|pitfall|example)\s*(.*)$/))){const kind=m[1],title=m[2];let b=[];i++;while(i<L.length&&!/^:::\s*$/.test(L[i])){b.push(L[i]);i++}i++;
+      h+=kind==="check"?`<details class="chk"><summary><span class="k">Check yourself</span><span class="q">${inl(title)}</span></summary><div class="a">${md2(b.join("\n"))}</div></details>`
+        :`<aside class="call ${kind}"><p class="k">${kind==="pitfall"?"Pitfall":"Worked example"}${title?": "+inl(title):""}</p>${md2(b.join("\n"))}</aside>`;continue}
+    if(/^>\s?/.test(l)){let b=[];while(i<L.length&&/^>\s?/.test(L[i])){b.push(L[i].replace(/^>\s?/,""));i++}h+=`<blockquote>${md2(b.join("\n"))}</blockquote>`;continue}
+    if(/^\|/.test(l)){let rows=[];while(i<L.length&&/^\|/.test(L[i])){rows.push(L[i]);i++}
+      const cells=r=>r.replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+      let t="<table>";rows.forEach((r,k)=>{if(/^\|?\s*:?-{2,}/.test(r))return;const tag=k===0?"th":"td";t+="<tr>"+cells(r).map(c=>`<${tag}>${inl(c)}</${tag}>`).join("")+"</tr>"});h+=t+"</table>";continue}
+    if((m=l.match(/^\s*([-*]|\d+\.)\s+/))){const ord=/\d/.test(m[1]);let items=[],cur=null;
+      while(i<L.length){const x=L[i];const mm=x.match(/^\s*([-*]|\d+\.)\s+(.*)/);
+        if(mm&&(/\d/.test(mm[1])===ord)){if(cur!==null)items.push(cur);cur=mm[2];i++}
+        else if(/^\s{2,}\S/.test(x)&&cur!==null){cur+=" "+x.trim();i++}
+        else break}
+      if(cur!==null)items.push(cur);
+      h+=(ord?"<ol>":"<ul>")+items.map(x=>`<li>${inl(x)}</li>`).join("")+(ord?"</ol>":"</ul>");continue}
+    let p=[];while(i<L.length&&!isBlock(L[i])){p.push(L[i]);i++}
+    if(!p.length){p.push(L[i]);i++}
+    h+=`<p>${inl(p.join(" "))}</p>`;
+  }
+  return h.replace(/\u0000(\d+)\u0000/g,(m,k)=>ph[+k]).replace(/\u0000(\d+)\u0000/g,(m,k)=>ph[+k]);
+  function md2(s){return md(s.replace(/\u0000(\d+)\u0000/g,(m,k)=>/^<pre|katex-display/.test(ph[+k])?"\u0002"+k+"\u0002":"\u0001"+k+"\u0001")).replace(/[\u0001\u0002](\d+)[\u0001\u0002]/g,(m,k)=>ph[+k])}
+}
+
+/* ================= curriculum index ================= */
+const ZONES=[
+ {n:"Sunlit zone",a:0,b:200,c:"var(--z1)",d:"The mathematical and programming bedrock. Every deeper idea in this curriculum is written in the language of these four courses: code, vectors, derivatives and probability."},
+ {n:"Twilight zone",a:200,b:1000,c:"var(--z2)",d:"Inference, optimization, algorithms and information. The theory that turns data into decisions, and the vocabulary every research paper assumes you already have."},
+ {n:"Midnight zone",a:1000,b:4000,c:"var(--z3)",d:"Classical artificial intelligence and machine learning: search, logic, planning, graphical models, kernels and ensembles. Seventy years of ideas that modern systems still stand on."},
+ {n:"Abyssal zone",a:4000,b:6000,c:"var(--z4)",d:"Deep learning in full: optimization of deep networks, vision, language, the transformer, large language models and modern generative modelling."},
+ {n:"Hadal zone",a:6000,b:10935,c:"var(--z5)",d:"The frontier: reinforcement learning, post-training and reasoning models, systems at scale, agents, interpretability, safety, learning theory and, finally, your own research."}
+];
+const RANKS=[[0,"Snorkeler","Still at the surface."],[50,"Free diver","First breath held."],[200,"Scuba diver","The Sunlit zone is behind you."],[600,"Rescue diver","Halfway through the Twilight zone."],[1000,"Technical diver","Below the reach of sunlight."],[2500,"Saturation diver","Living under pressure."],[4000,"Submersible pilot","Classical AI and ML conquered."],[6000,"Bathyscaphe","Deep learning conquered."],[8500,"Abyssal","Deep in the frontier."],[10935,"Leviathan","Every course, exam and project cleared. Challenger Deep."]];
+const C=(window.DE&&DE.courses)||[];
+C.sort((a,b)=>a.zone-b.zone||(a.order||0)-(b.order||0));
+const CB={},MB={},MC={},EX={};
+for(const c of C){CB[c.id]=c;c.modules.forEach((m,i)=>{MB[m.id]=m;MC[m.id]=c;m.idx=i;(m.ex||[]).forEach((e,j)=>{e.id=m.id+"."+j;e.home={m:m.id,c:c.id};EX[e.id]=e})});
+  if(c.exam)(c.exam.problems||[]).forEach((e,j)=>{e.id=c.id+".x"+j;e.home={x:c.id,c:c.id};EX[e.id]=e})}
+
+/* ================= state ================= */
+const KEY="deepend.v2";
+const blank=()=>({v:2,ex:{},mod:{},exam:{},proj:{},code:{},days:{},settings:{strict:true},seen:0});
+let S=blank();
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.v===2)S=Object.assign(blank(),o)}catch(e){}
+let saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Couldn't save: this browser's storage is full or blocked.")}},150)}
+function bump(){const k=dkey();S.days[k]=(S.days[k]||0)+1;save()}
+const ms=id=>S.mod[id]||(S.mod[id]={read:{}});
+
+/* ================= progress ================= */
+function exCredit(id){const r=S.ex[id];if(!r||r.ok==null)return null;return typeof r.ok==="number"?r.ok:(r.ok?1:0)}
+function setScore(list){let got=0,ans=0;for(const e of list){const c=exCredit(e.id);if(c!=null){ans++;got+=c}}return{got,ans,n:list.length,p:list.length?got/list.length:1}}
+function modStat(m){
+  const s=S.mod[m.id]||{read:{}};
+  const req=(m.read||[]).map((r,i)=>[r,i]).filter(([r])=>r.req);
+  const crit=[];
+  crit.push({k:"brief",label:"Work through the briefing",ok:!!s.brief});
+  if(req.length)crit.push({k:"read",label:`Finish the required reading (${req.filter(([r,i])=>s.read&&s.read[i]).length}/${req.length})`,ok:req.every(([r,i])=>s.read&&s.read[i])});
+  if(m.ex&&m.ex.length){const sc=setScore(m.ex);crit.push({k:"probs",label:`Score 80% on the problem set (${sc.ans<sc.n?sc.ans+"/"+sc.n+" answered":pct(sc.p)})`,ok:sc.ans===sc.n&&sc.p>=.8-1e-9,sc})}
+  if(m.lab)crit.push({k:"lab",label:"Pass the lab's tests",ok:!!s.lab});
+  const met=crit.filter(c=>c.ok).length;
+  const started=met>0||(m.ex||[]).some(e=>S.ex[e.id]&&S.ex[e.id].ok!=null)||!!(s.read&&Object.values(s.read).some(Boolean));
+  return{crit,met,frac:crit.length?met/crit.length:1,cleared:met===crit.length,started};
+}
+function examStat(c){const e=S.exam[c.id]||{};const ps=(c.exam&&c.exam.problems)||[];const sc=setScore(ps);return{sc,best:e.best||0,passed:(e.best||0)>=.8-1e-9}}
+function projStat(c){const p=S.proj[c.id]||{};return{done:!!p.done,ticks:p.rubric||{}}}
+function courseStat(c){
+  const mods=c.modules.map(modStat);const mc=mods.filter(x=>x.cleared).length;
+  const ex=examStat(c),pr=projStat(c);
+  const units=c.modules.length+2;
+  const done=mods.reduce((a,x)=>a+x.frac,0)+(ex.passed?1:0)+(pr.done?1:0);
+  return{mods,mc,ex,pr,units,done,frac:done/units,cleared:mc===c.modules.length&&ex.passed&&pr.done,started:mods.some(x=>x.started)||ex.best>0};
+}
+let CS={};
+function recompute(){CS={};for(const c of C)CS[c.id]=courseStat(c)}
+const strict=()=>S.settings.strict!==false;
+function courseLocked(c){if(!strict())return false;return(c.prereq||[]).some(p=>CB[p]&&!CS[p].cleared)}
+function modLocked(m){if(!strict())return false;const c=MC[m.id];if(courseLocked(c))return true;return m.idx>0&&!CS[c.id].mods[m.idx-1].cleared}
+function finalLocked(c){if(!strict())return false;return courseLocked(c)||CS[c.id].mc<c.modules.length}
+function zoneStat(z){const cs=C.filter(c=>c.zone===z+1);let u=0,d=0;for(const c of cs){u+=CS[c.id].units;d+=CS[c.id].done}return{u,d,f:u?d/u:0,courses:cs}}
+function depth(){let m=0;ZONES.forEach((Z,z)=>{const s=zoneStat(z);m+=(Z.b-Z.a)*s.f});return m}
+function rank(d){let r=RANKS[0];for(const x of RANKS)if(d>=x[0]-0.5)r=x;return r}
+function streak(){let n=0,t=dayNum();const has=k=>S.days[k]>0;const keyFor=dn=>dkey(dn*DAY+12*36e5);
+  if(!has(keyFor(t)))t--;while(has(keyFor(t))){n++;t--}return n}
+function dueList(){const t=dayNum();return Object.entries(S.ex).filter(([id,r])=>EX[id]&&r.srs&&r.srs.due<=t).map(([id])=>id)}
+function nextUp(){
+  for(const c of C){const cs=CS[c.id];if(cs.cleared||courseLocked(c))continue;
+    for(const m of c.modules){const st=cs.mods[m.idx];if(st.cleared)continue;if(modLocked(m))break;
+      const k=st.crit.find(x=>!x.ok).k;const tab={brief:"brief",read:"read",probs:"probs",lab:"lab"}[k];
+      return{c,m,href:`#/m/${m.id}/${tab}`,what:st.crit.find(x=>!x.ok).label.replace(/\s*\(.*\)$/,""),frac:st.frac}}
+    if(!cs.ex.passed&&c.exam)return{c,href:`#/x/${c.id}`,what:"Sit the final exam",title:c.title+": final exam"};
+    if(!cs.pr.done&&c.project)return{c,href:`#/p/${c.id}`,what:"Build the capstone project",title:c.project.title};
+  }
+  return null;
+}
+
+/* ================= SRS ================= */
+function srs(id,q){
+  const r=S.ex[id]||(S.ex[id]={});const s=r.srs||{ivl:0,ease:2.5,reps:0};
+  if(q<3){s.reps=0;s.ivl=1}else{s.reps++;s.ivl=s.reps===1?2:s.reps===2?6:Math.round(s.ivl*s.ease)}
+  s.ease=Math.max(1.3,s.ease+(0.1-(5-q)*(0.08+(5-q)*0.02)));s.due=dayNum()+s.ivl;r.srs=s;
+}
+
+/* ================= numeric answers ================= */
+function evalNum(str){
+  let s=String(str).trim().toLowerCase().replace(/\s+/g,"").replace(/×/g,"*").replace(/−/g,"-").replace(/,/g,"");
+  if(!s)return NaN;
+  if(/%$/.test(s))s="("+s.slice(0,-1)+")/100";
+  if(!/^(?:\d|\.|e(?=[-+]?\d)|[-+*/()^]|sqrt|pi|ln|log2|log10|log|exp)+$/.test(s))return NaN;
+  s=s.replace(/\^/g,"**").replace(/sqrt/g,"Math.sqrt").replace(/pi/g,"Math.PI").replace(/log2/g,"Math.LOG2").replace(/log10/g,"Math.LOG10").replace(/\bln|log(?![12A-Z])/g,"Math.log").replace(/LOG2/g,"log2").replace(/LOG10/g,"log10").replace(/exp/g,"Math.exp");
+  try{const v=Function('"use strict";return('+s+")")();return typeof v==="number"?v:NaN}catch(e){return NaN}
+}
+const numOk=(e,v)=>{const tol=e.tol!=null?e.tol:Math.max(1e-9,0.005*Math.abs(e.a));return Math.abs(v-e.a)<=tol+1e-12};
+
+/* ================= exercises ================= */
+const LET="ABCDEFGH";
+function perm(n){const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const kindName={mc:"Multiple choice",multi:"Select all that apply",num:"Numerical answer",proof:"Proof or derivation"};
+let RV={};               // transient review answers
+function exView(e,num,mode){
+  const rv=mode==="review";const r=rv?(RV[e.id]||(RV[e.id]={})):(S.ex[e.id]||{});
+  let body="";const done=r.ok!=null;
+  if(e.t==="mc"||e.t==="multi"){
+    if(!r.perm||r.perm.length!==e.o.length){r.perm=perm(e.o.length);if(!rv){S.ex[e.id]=Object.assign(S.ex[e.id]||{},{perm:r.perm});save()}}
+    const sel=new Set(e.t==="mc"?(r.ans!=null?[r.ans]:[]):(r.ans||r.pick||[]));
+    const right=new Set(e.t==="mc"?[e.a]:e.a);
+    body=`<div class="opts" role="group">`+r.perm.map((oi,k)=>{let cl="";if(done){if(right.has(oi))cl=sel.has(oi)||e.t==="mc"?"ok":"ok";if(sel.has(oi)&&!right.has(oi))cl="bad";if(e.t==="multi"&&right.has(oi)&&!sel.has(oi))cl="ok"}else if(sel.has(oi))cl="sel";
+      return `<button class="opt ${cl}" data-act="${e.t==="mc"?"pick":"tog"}" data-id="${e.id}" data-o="${oi}" data-mode="${mode}" ${done?"disabled":""} aria-pressed="${sel.has(oi)}"><span class="l">${LET[k]}</span><span>${md(e.o[oi]).replace(/^<p>|<\/p>$/g,"")}</span></button>`}).join("")+`</div>`;
+    if(e.t==="multi"&&!done)body+=`<div class="row"><button class="btn sm" data-act="mcheck" data-id="${e.id}" data-mode="${mode}">Check answer</button></div>`;
+  }else if(e.t==="num"){
+    body=`<form class="numin" data-act="ncheck" data-id="${e.id}" data-mode="${mode}"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer" placeholder="A number or expression, e.g. 0.25, 1/4, sqrt(2)" value="${esc(r.raw||"")}" ${done?"disabled":""}>${done?"":`<button class="btn sm" type="submit">Check</button>`}</form>`;
+  }else if(e.t==="proof"){
+    body=`<div class="proofbox"><textarea data-id="${e.id}" data-act="draft" aria-label="Your attempt" placeholder="Write your attempt here first: on paper is fine too. Then reveal the model solution and grade yourself honestly.">${esc(r.draft||"")}</textarea></div>`;
+    if(!r.shown)body+=`<div class="row"><button class="btn sm" data-act="reveal" data-id="${e.id}" data-mode="${mode}">Reveal model solution</button><button class="btn sm quiet ai-only" data-act="critique" data-id="${e.id}">Ask the tutor to critique my attempt</button></div>`;
+    else body+=`<div class="sol"><span class="h">Model solution</span><div class="prose">${md(e.sol)}</div></div>
+      <div class="grade"><span class="mute small">Grade yourself:</span>${[[1,"Solid: matches the solution"],[.5,"Partial: right idea, gaps"],[0,"Missed it"]].map(([v,l])=>`<button class="btn sm ${r.ok===v?"on":""}" data-act="sgrade" data-id="${e.id}" data-v="${v}" data-mode="${mode}">${l}</button>`).join("")}</div>`;
+  }
+  let fb="";
+  if(done&&e.t!=="proof"){const c=r.ok===true||r.ok===1;
+    fb=`<div class="fb ${c?"ok":"bad"}"><span class="h">${c?"Correct.":"Not quite."}${!c&&e.t==="num"?` The answer is ${+e.a.toPrecision(6)}.`:""}</span>${md(e.why||"")}</div>`}
+  const ctx=e.home&&e.home.m&&mode==="review"?`<a class="qk" href="#/m/${e.home.m}/brief">${esc(MB[e.home.m].title)}</a>`:`<span class="qk">${kindName[e.t]}</span>`;
+  return `<div class="pb" id="q-${e.id.replace(/\./g,"_")}"><div class="qh"><span class="qn">${num}</span>${ctx}</div><div class="q">${md(e.q)}</div>${body}${fb}</div>`;
+}
+function grade(id,mode,ok,extra){
+  const e=EX[id];
+  if(mode==="review"){const r=RV[id];Object.assign(r,extra,{ok});srs(id,ok===true||ok===1?4:ok===.5?2:0);bump();save()}
+  else{const r=S.ex[id]||(S.ex[id]={});Object.assign(r,extra,{ok,ts:Date.now()});r.n=(r.n||0)+1;srs(id,ok===true||ok===1?4:ok===.5?2:0);examBest(id);bump()}
+  rerenderQ(id,mode);
+}
+function examBest(id){const m=/^(.+)\.x\d+$/.exec(id);if(!m||!CB[m[1]]||!CB[m[1]].exam)return;const sc=setScore(CB[m[1]].exam.problems);if(sc.ans<sc.n)return;const e=S.exam[m[1]]||(S.exam[m[1]]={});e.best=Math.max(e.best||0,sc.p)}
+function rerenderQ(id,mode){render(true)}
+
+/* ================= views ================= */
+let route=[];
+function setNav(){const r=route[0]||"";document.querySelectorAll(".nav a").forEach(a=>a.setAttribute("aria-current",a.dataset.nav===({"":"map",c:"map",m:"map",x:"map",p:"map"}[r]||r)?"page":"false"));
+  const d=depth(),rk=rank(d);$("#gd").textContent=fmtM(d);$("#gr").textContent=rk[1];
+  const due=dueList().length;$("#revb").textContent=due;$("#revb").hidden=!due}
+function crumbs(items){return `<nav class="crumbs" aria-label="Breadcrumb">`+items.map((x,i)=>(i?I.chev:"")+(x[1]?`<a href="${x[1]}">${esc(x[0])}</a>`:`<span>${esc(x[0])}</span>`)).join("")+`</nav>`}
+function ticks(c){const cs=CS[c.id];return `<span class="ticks" aria-hidden="true">${cs.mods.map(s=>`<i class="${s.cleared?"f":s.started?"p":""}"></i>`).join("")}<i class="${cs.ex.passed?"x":""}"></i><i class="${cs.pr.done?"x":""}"></i></span>`}
+
+function mapView(){
+  const d=depth(),rk=rank(d),nu=nextUp(),due=dueList().length,st=streak();
+  const solved=Object.values(S.ex).filter(r=>r.ok===true||r.ok===1).length;
+  let h=`<section class="hero"><div class="wrap hgrid"><div><h1>From first principles to the frontier of AI.</h1><p class="sub">${C.length} courses in five depth zones, modelled on the courses taught at MIT, Stanford, Berkeley and Harvard. Every module asks you to read the primary sources, solve problems, prove things and write code. It is supposed to be hard.</p></div>
+  <div class="next">${nu?`<p class="lbl">Next dive</p><h2>${esc(nu.m?nu.m.title:nu.title)}</h2><p>${esc(nu.c.code+" "+nu.c.title)}. ${esc(nu.what)}.</p><a class="btn go" href="${nu.href}">${S.seen?"Continue":"Start the descent"}</a>`:`<p class="lbl">Challenger Deep</p><h2>Everything is cleared.</h2><p>There is nothing deeper. Go write the paper.</p>`}
+  <div class="stats"><div><b>${fmtM(d)}</b><span>${esc(rk[1])}</span></div><div><b>${st}</b><span>day streak</span></div><div><b>${due}</b><span>reviews due</span></div><div><b>${solved}</b><span>problems solved</span></div></div></div></div></section>`;
+  h+=`<section class="descent" id="descent"><div class="wrap dgrid"><div class="ruler" id="ruler" aria-hidden="true"></div><div>`;
+  ZONES.forEach((Z,z)=>{const zs=zoneStat(z);
+    h+=`<section class="zone" data-z="${z}"><div class="zh"><h2>${Z.n}</h2><span class="rng">${Z.a.toLocaleString()}–${Z.b.toLocaleString()} m</span></div><p class="zdesc">${Z.d}</p><div class="zbar" title="${pct(zs.f)} of this zone"><i style="width:${zs.f*100}%"></i></div><ul class="crs">`;
+    for(const c of zs.courses){const cs=CS[c.id],lk=courseLocked(c);
+      const stt=cs.cleared?"Cleared":lk?"Locked":cs.started?pct(cs.frac):"Not started";
+      h+=`<li><a class="cr ${cs.cleared?"cleared":""} ${lk?"locked":""}" href="#/c/${c.id}"><span class="code">${esc(c.code)}</span><h3>${esc(c.title)}</h3><span class="meta">${esc(c.tagline)}</span><span class="side">${ticks(c)}<span class="st ${cs.started&&!cs.cleared?"on":""}">${lk?I.lock+" ":""}${stt}</span></span></a></li>`}
+    if(!zs.courses.length)h+=`<li class="mute" style="padding:16px 10px">Courses for this zone are being written.</li>`;
+    h+=`</ul></section>`});
+  h+=`<div class="floor"><h2>Challenger Deep, 10,935 m</h2><p>The deepest point in the ocean, and the bottom of this map. You reach it only when every module, exam and capstone above is cleared.</p></div></div></div></section>`;
+  return h;
+}
+function placeRuler(){
+  const ru=$("#ruler");if(!ru)return;const zs=[...document.querySelectorAll(".zone")];const top0=ru.getBoundingClientRect().top+scrollY;
+  let h="";const pos=[];
+  zs.forEach((el,z)=>{const t=el.getBoundingClientRect().top+scrollY-top0,b=t+el.offsetHeight;pos.push([t,b]);const Z=ZONES[z];
+    h+=`<div class="tick maj" style="top:${t}px"></div><div class="m" style="top:${t}px">${Z.a.toLocaleString()} m</div>`;
+    for(let k=1;k<5;k++)h+=`<div class="tick" style="top:${t+(b-t)*k/5}px"></div>`});
+  const last=pos[pos.length-1];h+=`<div class="tick maj" style="top:${last[1]}px"></div><div class="m" style="top:${last[1]}px">10,935 m</div>`;
+  const d=depth();let z=ZONES.findIndex(Z=>d<Z.b);if(z<0)z=ZONES.length-1;const Z=ZONES[z];const y=pos[z][0]+(pos[z][1]-pos[z][0])*Math.min(1,(d-Z.a)/(Z.b-Z.a));
+  h+=`<div class="lure" id="lure" style="top:0"><span>You, ${fmtM(d)}</span></div>`;ru.innerHTML=h;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const l=$("#lure");if(l)l.style.top=y+"px"}));
+}
+
+
+/* ---------- time budget ---------- */
+const EXMIN={mc:5,multi:7,num:12,proof:30};
+const exMin=e=>e.min||EXMIN[e.t]||8;
+const r15=x=>Math.max(15,Math.round(x/15)*15);
+function labMin(L){if(!L)return 0;if(L.min)return L.min;const n=(L.solution||"").split("\n").filter(x=>x.trim()).length;return Math.min(180,Math.max(45,r15(30+2.5*n)))}
+function briefMin(m){const w=(m.brief||"").split(/\s+/).length;return Math.max(10,Math.round(w/60/5)*5)}
+function modTime(m){const rd=m.read||[],sum=a=>a.reduce((s,x)=>s+(x.min||60),0);const b=briefMin(m),r=sum(rd.filter(x=>x.req)),o=sum(rd.filter(x=>!x.req)),p=(m.ex||[]).reduce((a,e)=>a+exMin(e),0),l=labMin(m.lab);return{b,r,p,l,o,t:b+r+p+l}}
+const examMin=c=>c.exam?r15(c.exam.problems.reduce((a,e)=>a+exMin(e),0)*1.25+15):0;
+const projMin=c=>c.project?(c.project.hours||12)*60:0;
+function courseTime(c){const ms=c.modules.map(modTime);const m=ms.reduce((a,x)=>a+x.t,0),o=ms.reduce((a,x)=>a+x.o,0),x=examMin(c),p=projMin(c);return{m,o,x,p,t:m+x+p}}
+function dur(min){min=Math.round(min);if(min<60)return min+" min";const h=Math.floor(min/60),r=Math.round((min-h*60)/15)*15;return r===60?(h+1)+" h":r?`${h} h ${r} min`:h+" h"}
+const hrs=min=>Math.round(min/60)+" hours";
+function courseView(c){
+  const cs=CS[c.id],lk=courseLocked(c),Z=ZONES[c.zone-1];
+  let h=`<section class="band" style="--zc:${Z.c}"><div class="wrap">${crumbs([["Dive map","#/"],[Z.n,"#/"],[c.code]])}<div class="ph"><span class="code">${esc(c.code)}</span><h1>${esc(c.title)}</h1><p class="sub">${esc(c.tagline)}</p></div></div></section>`;
+  h+=`<div class="wrap cgrid"><div>`;
+  if(cs.cleared)h+=`<div class="cleared-banner">${I.check}<div><b>Course cleared.</b><div class="mute small">Every module, the final exam and the capstone are done.</div></div></div>`;
+  if(lk)h+=`<div class="lockmsg">${I.lock}<div><b>Locked in strict mode.</b> Clear ${c.prereq.filter(p=>!CS[p].cleared).map(p=>`<a href="#/c/${p}">${esc(CB[p].code+" "+CB[p].title)}</a>`).join(" and ")} first. You can still read the briefings and readings here. <a href="#/settings">Strict mode</a> can be turned off in Settings.</div></div>`;
+  h+=`<div class="syl">${md(c.intro)}</div><ol class="mods">`;
+  c.modules.forEach((m,i)=>{const st=cs.mods[i],ml=modLocked(m);
+    h+=`<li><a class="mrow ${st.cleared?"cleared":st.started?"started":""}" href="#/m/${m.id}/brief"><span class="n">${st.cleared?"✓":i+1}</span><h3>${esc(m.title)}</h3><span class="meta">${ml&&i>0&&!lk?"Locked until module "+i+" is cleared. ":""}${(T=>`About ${dur(T.t)}: readings ${dur(T.r)}, problems ${dur(T.p)}${T.l?", lab "+dur(T.l):""}`)(modTime(m))}</span><span class="side"><span class="steps">${st.crit.map(x=>`<i class="${x.ok?"f":""}" title="${esc(x.label)}"></i>`).join("")}</span></span></a></li>`});
+  const fl=finalLocked(c);
+  if(c.exam)h+=`<li><a class="mrow final ${cs.ex.passed?"cleared":cs.ex.best?"started":""}" href="#/x/${c.id}"><span class="n">${cs.ex.passed?"✓":"X"}</span><h3>Final exam</h3><span class="meta">${plural(c.exam.problems.length,"problem")}, about ${dur(examMin(c))}. Pass at 80%.${cs.ex.best?" Best so far: "+pct(cs.ex.best)+".":""}${fl?" Unlocks when every module is cleared.":""}</span><span class="side"></span></a></li>`;
+  if(c.project)h+=`<li><a class="mrow final ${cs.pr.done?"cleared":""}" href="#/p/${c.id}"><span class="n">${cs.pr.done?"✓":"P"}</span><h3>Capstone: ${esc(c.project.title)}</h3><span class="meta">About ${hrs(projMin(c))}. Graded against a rubric you certify yourself.</span><span class="side"></span></a></li>`;
+  h+=`</ol></div><aside class="aside">
+   <div><h3>Modelled on</h3><ul>${(c.modeled||[]).map(([t,u])=>`<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t)}</li>`).join("")}</ul></div>
+   <div><h3>Core texts</h3><ul>${(c.texts||[]).map(([t,u])=>`<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t)}</li>`).join("")}</ul></div>
+   ${c.prereq&&c.prereq.length?`<div><h3>Prerequisites</h3><div class="pills">${c.prereq.map(p=>`<a class="pill ${CS[p].cleared?"ok":"no"}" href="#/c/${p}">${esc(CB[p].code+" "+CB[p].title)}</a>`).join("")}</div></div>`:""}
+   ${(T=>`<div><h3>Workload</h3><p style="margin:0">About ${hrs(T.t)} of focused work: ${hrs(T.m)} across the modules, ${dur(T.x)} for the final exam and ${dur(T.p)} for the capstone. The optional readings add another ${hrs(T.o)}.</p><p class="small mute">Estimates assume you are meeting the material for the first time.</p></div>`)(courseTime(c))}
+   <div><h3>Progress</h3><div class="meter" style="margin-top:6px"><i style="width:${cs.frac*100}%"></i></div><p class="small mute">${pct(cs.frac)} of this course, ${cs.mc}/${c.modules.length} modules cleared</p></div>
+  </aside></div>`;
+  return h;
+}
+
+const TABS=[["brief","Briefing"],["read","Readings"],["probs","Problem set"],["lab","Lab"]];
+function moduleView(m,tab){
+  const c=MC[m.id],Z=ZONES[c.zone-1],st=modStat(m),s=S.mod[m.id]||{read:{}},ml=modLocked(m);
+  const tabs=TABS.filter(([k])=>k!=="lab"||m.lab).filter(([k])=>k!=="probs"||(m.ex&&m.ex.length));
+  if(!tabs.some(t=>t[0]===tab))tab="brief";
+  const ok=k=>{const x=st.crit.find(y=>y.k===k);return x?x.ok:true};
+  let h=`<section class="band" style="--zc:${Z.c}"><div class="wrap">${crumbs([["Dive map","#/"],[c.code+" "+c.title,"#/c/"+c.id],["Module "+(m.idx+1)]])}<div class="ph" style="padding-bottom:0"><h1>${esc(m.title)}</h1></div>
+  <nav class="tabs" aria-label="Module sections">${tabs.map(([k,l],i)=>`<a class="tab ${ok(k)?"done":""}" href="#/m/${m.id}/${k}" aria-current="${k===tab?"page":"false"}"><span class="k">${ok(k)?"✓":i+1}</span>${l}</a>`).join("")}</nav></div></section>`;
+  h+=`<div class="wrap mgrid"><div>`;
+  if(st.cleared&&tab==="brief")h+=`<div class="cleared-banner">${I.check}<div><b>Module cleared.</b><div class="mute small">Its problems stay in your review queue so they don't fade.</div></div></div>`;
+  if(tab==="brief"){
+    h+=`<article class="prose">${md(m.brief)}</article><div class="done-row">${s.brief?`${I.check}<span>You marked the briefing as worked through.</span><button class="btn sm quiet" data-act="unbrief" data-id="${m.id}">Undo</button>`:`<button class="btn go" data-act="brief" data-id="${m.id}">I've worked through the briefing</button><span class="mute small">Work through it with pen and paper, not just your eyes.</span>`}<a class="btn" href="#/m/${m.id}/${tabs[1]?tabs[1][0]:"brief"}" style="margin-left:auto">${tabs[1]?tabs[1][1]:""}</a></div>`;
+  }else if(tab==="read"){
+    h+=`<div class="prose" style="margin-bottom:10px"><p>Required readings count towards clearing the module. Optional ones go deeper. Tick each one once you have actually read it and worked the examples.</p></div><ul class="rl">`+(m.read||[]).map((r,i)=>`<li><input type="checkbox" id="rd-${i}" data-act="read" data-id="${m.id}" data-i="${i}" ${s.read&&s.read[i]?"checked":""}><div class="t"><label for="rd-${i}" class="sr"></label>${r.u?`<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>`:esc(r.t)}<span class="tag ${r.req?"t-req":"t-opt"}">${r.req?"Required":"Optional"}</span><span class="tm">${dur(r.min||60)}</span></div>${r.note?`<div class="n">${md(r.note).replace(/^<p>|<\/p>$/g,"")}</div>`:""}</li>`).join("")+`</ul>`;
+  }else if(tab==="probs"){
+    if(ml)h+=lockNote(`Clear module ${m.idx} first. In strict mode modules open in order.`);
+    else h+=probSet(m.ex,`m:${m.id}`,"Problem set");
+  }else if(tab==="lab"){
+    if(ml)h+=lockNote(`Clear module ${m.idx} first. In strict mode modules open in order.`);
+    else h+=labView(m);
+  }
+  h+=`</div><aside class="clear"><h3>To clear this module</h3><ul>${st.crit.map(x=>`<li class="${x.ok?"ok":""}">${x.ok?I.check:I.open}<span>${esc(x.label)}</span></li>`).join("")}</ul>${st.cleared?nextLink(m):""}${budget(m)}</aside></div>`;
+  return h;
+}
+function budget(m){const T=modTime(m),rows=[["Briefing",T.b],["Required readings",T.r],["Problem set",T.p]].concat(T.l?[["Lab",T.l]]:[]);
+  return `<details class="budget"${innerWidth>980?" open":""}><summary><h3>Time budget</h3><span class="bt">${dur(T.t)}</span></summary><div class="bbar" aria-hidden="true">${rows.map(([k,v],i)=>`<i class="b${i}" style="flex:${v}"></i>`).join("")}</div><dl>${rows.map(([k,v],i)=>`<div><dt><i class="b${i}"></i>${k}</dt><dd>${dur(v)}</dd></div>`).join("")}<div class="tot"><dt>Total</dt><dd>${dur(T.t)}</dd></div></dl><p class="small mute">Optional readings add ${dur(T.o)}. These times assume a first encounter. If you already know a reading, tick it and go straight to the problems: the problem set is the real test.</p></details>`}
+function nextLink(m){const c=MC[m.id];const n=c.modules[m.idx+1];return n?`<a class="btn go" href="#/m/${n.id}/brief">Next: ${esc(n.title)}</a>`:c.exam?`<a class="btn go" href="#/x/${c.id}">Sit the final exam</a>`:""}
+function lockNote(t){return `<div class="lockmsg">${I.lock}<div><b>Locked.</b> ${t} <a href="#/settings">Strict mode</a> can be turned off in Settings.</div></div>`}
+function probSet(list,key,label){
+  const sc=setScore(list);
+  let h=`<div class="score"><div class="meter" aria-label="Score"><i style="width:${sc.p*100}%"></i><span class="thr" style="left:80%"></span></div><b>${pct(sc.p)}</b><span class="mute small">${sc.ans}/${sc.n} answered. Pass mark 80%.</span>${sc.ans?`<button class="btn sm quiet" data-act="retake" data-key="${key}">Retake</button>`:""}</div>`;
+  h+=list.map((e,i)=>exView(e,i+1,"set")).join("");
+  return h;
+}
+function labView(m){
+  const L=m.lab,code=S.code[m.id]!=null?S.code[m.id]:L.starter,s=S.mod[m.id]||{};
+  const runs=(s.runs||0);
+  return `<div class="lab"><h2 style="font-size:28px;margin-bottom:12px">${esc(L.title)}</h2><div class="prose">${md(L.prompt)}</div>
+  <div class="ed"><div class="edh"><span>Python${L.pkgs&&L.pkgs.length?" with "+L.pkgs.join(", "):""}, running in your browser</span><span>Tab indents. Ctrl+Enter runs the tests.</span></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" data-id="${m.id}" aria-label="Code editor">${esc(code)}</textarea></div>
+  <div class="labbar"><button class="btn go" data-act="runlab" data-id="${m.id}">Run tests</button><button class="btn" data-act="runonly" data-id="${m.id}">Run without tests</button><button class="btn quiet" data-act="labreset" data-id="${m.id}">Reset to starter code</button>${s.lab||runs>=3?`<button class="btn quiet" data-act="labsol" data-id="${m.id}">Show reference solution</button>`:`<span class="mute small">The reference solution unlocks after 3 test runs.</span>`}</div>
+  <div class="out" id="out" aria-live="polite">${s.lab?'<span class="p">Passed. All tests green.</span>':"Output appears here."}</div><div id="sol"></div></div>`;
+}
+function examView(c){
+  const Z=ZONES[c.zone-1],cs=CS[c.id],fl=finalLocked(c);
+  let h=`<section class="band" style="--zc:${Z.c}"><div class="wrap">${crumbs([["Dive map","#/"],[c.code+" "+c.title,"#/c/"+c.id],["Final exam"]])}<div class="ph"><h1>${esc(c.title)}: final exam</h1><p class="sub">${esc((c.exam.intro)||"Closed book. Answer every problem, then check your score. Pass at 80%. You can retake it, with the options reshuffled.")}</p></div></div></section><div class="wrap" style="max-width:900px;padding-top:30px;padding-bottom:80px">`;
+  if(cs.ex.passed)h+=`<div class="cleared-banner">${I.check}<div><b>Exam passed, best score ${pct(cs.ex.best)}.</b></div></div>`;
+  h+=fl?lockNote("Clear every module of this course first."):probSet(c.exam.problems,`x:${c.id}`,"Exam");
+  return h+`</div>`;
+}
+function projectView(c){
+  const Z=ZONES[c.zone-1],P=c.project,ps=S.proj[c.id]||{rubric:{}},fl=finalLocked(c);
+  const all=P.rubric.every((x,i)=>ps.rubric&&ps.rubric[i]);
+  let h=`<section class="band" style="--zc:${Z.c}"><div class="wrap">${crumbs([["Dive map","#/"],[c.code+" "+c.title,"#/c/"+c.id],["Capstone"]])}<div class="ph"><h1>${esc(P.title)}</h1></div></div></section><div class="wrap mgrid"><div><article class="prose">${md(P.brief)}</article></div>
+  <aside class="clear"><h3>Rubric</h3><p class="small mute" style="margin-top:0">Tick a line only when your work meets it. Nobody checks but you.</p><ul>${P.rubric.map((r,i)=>`<li class="${ps.rubric&&ps.rubric[i]?"ok":""}"><input type="checkbox" style="width:20px;height:20px;accent-color:#6FF3DE;flex:none" data-act="rub" data-id="${c.id}" data-i="${i}" ${ps.rubric&&ps.rubric[i]?"checked":""} ${fl?"disabled":""} aria-label="${esc(r)}"><span>${esc(r)}</span></li>`).join("")}</ul>
+  <label class="small mute" for="plink" style="display:block;margin-top:12px">Link to your work (optional)</label><input id="plink" type="text" data-act="plink" data-id="${c.id}" value="${esc(ps.link||"")}" placeholder="GitHub repository or notebook">
+  ${ps.done?`<p style="margin:14px 0 0">${I.check} Capstone complete.</p><button class="btn sm quiet" data-act="pundo" data-id="${c.id}">Mark as not complete</button>`:`<button class="btn go" data-act="pdone" data-id="${c.id}" ${all&&!fl?"":"disabled"}>Mark the capstone complete</button>${fl?'<p class="small mute">Unlocks when every module is cleared.</p>':""}`}</aside></div>`;
+  return h;
+}
+let rvQueue=null;
+function reviewView(){
+  if(!rvQueue){rvQueue=dueList().sort(()=>Math.random()-.5);RV={}}
+  const pending=rvQueue.filter(id=>!RV[id]||RV[id].ok==null);
+  const doneN=rvQueue.length-pending.length;
+  let h=`<section class="band" style="--zc:var(--z3)"><div class="wrap"><div class="ph"><h1>Review</h1><p class="sub">Spaced repetition over every problem you have answered. Miss one and it comes back tomorrow; get it right and the gap grows. Ten minutes a day keeps the shallow zones from silting up.</p></div></div></section><div class="wrap rv">`;
+  if(!rvQueue.length){h+=`<p class="empty">Nothing is due. Problems you answer join this queue automatically and resurface on a schedule. ${Object.keys(S.ex).length?"Come back tomorrow.":"Solve a problem set to start it."}</p>`;return h+`</div>`}
+  h+=`<div class="rvh"><b>${doneN} of ${rvQueue.length} reviewed today</b><div class="meter" style="max-width:300px"><i style="width:${doneN/rvQueue.length*100}%"></i></div></div>`;
+  const cur=rvQueue.find(id=>RV[id]&&RV[id].ok!=null&&RV[id].cur)||null;
+  const show=cur||pending[0];
+  if(show){RV[show]=RV[show]||{};RV[show].cur=true;h+=exView(EX[show],doneN+(cur?0:1),"review");
+    if(RV[show].ok!=null)h+=`<div class="row"><button class="btn go" data-act="rvnext" data-id="${show}">${pending.length?"Next":"Finish"}</button></div>`}
+  else h+=`<p class="empty">Done for today. ${rvQueue.length} problems reviewed.</p>`;
+  return h+`</div>`;
+}
+let libQ="",libF="all";
+function libraryView(){
+  let h=`<section class="band" style="--zc:var(--z2)"><div class="wrap"><div class="ph"><h1>Library</h1><p class="sub">Every reading in the curriculum in one place: textbooks, papers, lecture series and notes, in the order the courses assign them.</p></div></div></section><div class="wrap lib">
+  <div class="filters"><input type="search" id="libq" placeholder="Search titles and authors" value="${esc(libQ)}" aria-label="Search readings"><div class="seg" role="group" aria-label="Filter">${[["all","All"],["req","Required"],["todo","Not yet read"],["done","Read"]].map(([k,l])=>`<button data-act="libf" data-f="${k}" aria-pressed="${libF===k}">${l}</button>`).join("")}</div></div>`;
+  const q=libQ.toLowerCase();let total=0,read=0;
+  for(const c of C){let rows="";
+    for(const m of c.modules)(m.read||[]).forEach((r,i)=>{const done=!!(S.mod[m.id]&&S.mod[m.id].read&&S.mod[m.id].read[i]);total++;if(done)read++;
+      if(q&&!(r.t+" "+(r.note||"")).toLowerCase().includes(q))return;if(libF==="req"&&!r.req)return;if(libF==="todo"&&done)return;if(libF==="done"&&!done)return;
+      rows+=`<li><input type="checkbox" data-act="read" data-id="${m.id}" data-i="${i}" ${done?"checked":""} aria-label="Mark as read"><div class="t">${r.u?`<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>`:esc(r.t)}<span class="tag ${r.req?"t-req":"t-opt"}">${r.req?"Required":"Optional"}</span></div><div class="n"><a href="#/m/${m.id}/read" style="color:inherit">${esc(m.title)}</a></div></li>`});
+    if(rows)h+=`<div class="libc"><span class="code">${esc(c.code)}</span><h2>${esc(c.title)}</h2></div><ul class="rl">${rows}</ul>`}
+  return h.replace('<div class="filters">',`<p class="mute" style="margin:0 0 14px">${read} of ${total} readings done.</p><div class="filters">`)+`</div>`;
+}
+function logView(){
+  const d=depth(),rk=rank(d),st=streak();
+  const ex=Object.values(S.ex).filter(r=>r.ok!=null);const right=ex.filter(r=>r.ok===true||r.ok===1).length;
+  const labs=Object.values(S.mod).filter(m=>m.lab).length;const mods=C.reduce((a,c)=>a+CS[c.id].mc,0),allm=C.reduce((a,c)=>a+c.modules.length,0);
+  const courses=C.filter(c=>CS[c.id].cleared).length;
+  let h=`<section class="band" style="--zc:var(--z4)"><div class="wrap"><div class="ph"><h1>Logbook</h1><p class="sub">Your dive record. Depth only moves when you clear real work, so it's an honest number.</p></div></div></section><div class="wrap lg">
+  <div class="big"><div class="l"><b>${fmtM(d)}</b><span>${esc(rk[1])}</span></div><div><b>${st}</b><span>day streak</span></div><div><b>${mods}<small style="font-size:22px;color:var(--mute)">/${allm}</small></b><span>modules cleared</span></div><div><b>${courses}<small style="font-size:22px;color:var(--mute)">/${C.length}</small></b><span>courses cleared</span></div><div><b>${right}</b><span>problems solved${ex.length?", "+pct(right/ex.length)+" accuracy":""}</span></div><div><b>${labs}</b><span>labs passed</span></div></div>`;
+  h+=`<div class="sec"><h2>Dive log</h2>${heat()}</div>`;
+  h+=`<div class="sec"><h2>Depth by zone</h2>${ZONES.map((Z,z)=>{const s=zoneStat(z);return `<div class="zp"><span>${Z.n}</span><div class="meter"><i style="width:${s.f*100}%"></i></div><span class="mute">${pct(s.f)}</span></div>`}).join("")}</div>`;
+  h+=`<div class="sec"><h2>Ranks</h2><ul class="ranks">${RANKS.map(r=>`<li class="${d>=r[0]-.5?"got":""} ${r===rk?"now":""}"><b>${r[1]}</b>${r[0].toLocaleString()} m. ${r[2]}</li>`).join("")}</ul></div>`;
+  h+=`<div class="sec"><h2>Back up or move your progress</h2><p class="mute" style="max-width:62ch">Progress lives in this browser only. Download a backup file to keep it safe or to move it to another device, then restore it there.</p><div class="row"><button class="btn" data-act="export">Download backup file</button><label class="btn" style="margin:0">Restore from a backup file<input type="file" accept="application/json,.json" id="imp" hidden></label></div></div>`;
+  return h+`</div>`;
+}
+function heat(){const t=dayNum();const start=t-7*26-((new Date().getDay()));let h=`<div class="heat" role="img" aria-label="Activity over the last 26 weeks">`;
+  for(let dn=start;dn<=t;dn++){const k=dkey(dn*DAY+12*36e5),v=S.days[k]||0;const l=v===0?"":v<4?"l1":v<10?"l2":v<20?"l3":"l4";h+=`<i class="${l}" title="${k}: ${v} actions"></i>`}
+  return h+`</div><p class="small mute">Each square is a day. Brighter means more problems, labs and readings cleared.</p>`}
+function settingsView(){
+  return `<section class="band" style="--zc:var(--z3)"><div class="wrap"><div class="ph"><h1>Settings</h1></div></div></section><div class="wrap form" style="padding-top:20px;padding-bottom:80px">
+  <label class="switch"><input type="checkbox" data-act="strict" ${strict()?"checked":""}><span><b>Strict mode</b><br><span class="mute">Courses open only after their prerequisites are cleared, modules open in order, and finals open only after every module is cleared. Turn it off to roam freely; your depth still only counts cleared work.</span></span></label>
+  <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:8px"><h2 style="font-size:24px">Optional AI tutor</h2><p class="mute">Deep End is complete without it. With a free Gemini key, a tutor drawer opens on any page and can critique your written proofs. Treat everything it says as a claim to verify.</p>
+  <ol class="mute"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and create an API key.</li><li>Paste it below. It is stored only in this browser and sent only to Google.</li></ol>
+  <label for="gkey">Gemini API key</label><input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" value="${esc(G.key)}">
+  ${G.models&&G.models.length?`<label for="gmodel">Model</label><select id="gmodel" data-act="gmodel">${G.models.map(m=>`<option ${m===G.model?"selected":""}>${esc(m)}</option>`).join("")}</select>`:""}
+  <div class="row"><button class="btn go" data-act="gsave">${G.key?"Reconnect":"Save and connect"}</button>${G.key?'<button class="btn" data-act="gdel">Remove key</button>':""}<span id="gstat" class="mute small">${G.key&&G.model?"Connected, model "+esc(G.model):""}</span></div></div>
+  <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:24px"><h2 style="font-size:24px">Reset</h2><p class="mute">Erase all progress on this device. Download a backup from the Logbook first if you might want it back.</p><button class="btn" data-act="wipe">Erase all progress</button></div></div>`;
+}
+
+/* ================= render + router ================= */
+function render(keep){
+  recompute();
+  const h=location.hash.replace(/^#\/?/,"");route=h.split("/").filter(Boolean);
+  const y=scrollY;let v="";
+  const [r0,r1,r2]=route;
+  if(!r0)v=mapView();
+  else if(r0==="c"&&CB[r1])v=courseView(CB[r1]);
+  else if(r0==="m"&&MB[r1])v=moduleView(MB[r1],r2||"brief");
+  else if(r0==="x"&&CB[r1]&&CB[r1].exam)v=examView(CB[r1]);
+  else if(r0==="p"&&CB[r1]&&CB[r1].project)v=projectView(CB[r1]);
+  else if(r0==="review")v=reviewView();
+  else if(r0==="library")v=libraryView();
+  else if(r0==="log")v=logView();
+  else if(r0==="settings")v=settingsView();
+  else v=mapView();
+  app.innerHTML=v;setNav();
+  document.body.classList.toggle("ai",!!sample);
+  if(!r0)placeRuler();
+  if(keep)scrollTo(0,y);
+  const ta=$("#code");if(ta)ta.addEventListener("keydown",edKey);
+  const imp=$("#imp");if(imp)imp.addEventListener("change",importFile);
+  const lq=$("#libq");if(lq){lq.addEventListener("input",()=>{libQ=lq.value;const p=lq.selectionStart;render(true);const n=$("#libq");n.focus();n.setSelectionRange(p,p)})}
+}
+let lastHash="";
+addEventListener("hashchange",()=>{if(!location.hash.startsWith("#/review"))rvQueue=null;const same=lastHash.split("/").slice(0,3).join("/")===location.hash.split("/").slice(0,3).join("/");lastHash=location.hash;render();if(!same)scrollTo(0,0);tctx()});
+addEventListener("resize",()=>{if(!route[0])placeRuler()});
+
+/* ================= events ================= */
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id,mode=b.dataset.mode;
+  if(b.tagName==="INPUT"&&b.type==="checkbox")return; // handled in change
+  if(a==="pick"){const e=EX[id],o=+b.dataset.o;grade(id,mode,o===e.a,{ans:o})}
+  else if(a==="tog"){const r=mode==="review"?RV[id]:(S.ex[id]||(S.ex[id]={}));const s=new Set(r.pick||[]);const o=+b.dataset.o;s.has(o)?s.delete(o):s.add(o);r.pick=[...s];if(mode!=="review")save();b.classList.toggle("sel");b.setAttribute("aria-pressed",s.has(o))}
+  else if(a==="mcheck"){const e=EX[id],r=mode==="review"?RV[id]:(S.ex[id]||{});const p=(r.pick||[]).slice().sort();if(!p.length){toast("Select at least one option.");return}const ok=p.length===e.a.length&&[...e.a].sort().every((x,i)=>x===p[i]);grade(id,mode,ok,{ans:p})}
+  else if(a==="reveal"){const r=mode==="review"?RV[id]:(S.ex[id]||(S.ex[id]={}));const ta=document.querySelector(`textarea[data-id="${id}"]`);r.draft=ta?ta.value:r.draft;r.shown=true;if(mode!=="review")save();render(true)}
+  else if(a==="sgrade"){grade(id,mode,+b.dataset.v,{shown:true})}
+  else if(a==="retake"){const [k,cid]=b.dataset.key.split(":");const list=k==="m"?MB[cid].ex:CB[cid].exam.problems;for(const e of list){const r=S.ex[e.id];if(r){delete r.ok;delete r.ans;delete r.pick;delete r.raw;delete r.shown;delete r.perm}}save();render();toast("Answers cleared. Options are reshuffled.")}
+  else if(a==="brief"){ms(id).brief=Date.now();bump();render(true);toast("Briefing marked as worked through.")}
+  else if(a==="unbrief"){delete ms(id).brief;save();render(true)}
+  else if(a==="runlab")runLab(id,true);
+  else if(a==="runonly")runLab(id,false);
+  else if(a==="labreset"){if(confirmInline(b,"Discard your code?")){delete S.code[id];save();render(true)}}
+  else if(a==="labsol"){const s=$("#sol");s.innerHTML=`<h3 style="margin:24px 0 10px">Reference solution</h3><div class="prose"><pre><code>${hl(MB[id].lab.solution,"py")}</code></pre></div>`}
+  else if(a==="rvnext"){delete RV[id].cur;render();scrollTo(0,0)}
+  else if(a==="libf"){libF=b.dataset.f;render(true)}
+  else if(a==="pdone"){const p=S.proj[id]||(S.proj[id]={rubric:{}});p.done=Date.now();bump();render(true);toast("Capstone complete.")}
+  else if(a==="pundo"){const p=S.proj[id];if(p)delete p.done;save();render(true)}
+  else if(a==="export")exportFile();
+  else if(a==="wipe"){if(confirmInline(b,"Erase everything?")){S=blank();try{localStorage.removeItem(KEY)}catch(e){}render();toast("All progress erased.")}}
+  else if(a==="gsave")gConnect();
+  else if(a==="gdel"){G={key:"",model:"",models:[]};saveG();enableAI();render(true)}
+  else if(a==="tutor")openTutor();
+  else if(a==="tclose")closeTutor();
+  else if(a==="tchip")tSend(TCH[+b.dataset.i][1]);
+  else if(a==="critique"){const e=EX[id];const ta=document.querySelector(`textarea[data-id="${id}"]`);const att=ta?ta.value.trim():"";if(!att){toast("Write an attempt first.");return}openTutor();tSend(`Critique my attempt at this problem rigorously. Point out every gap or error, but do NOT give me the full solution.\n\nProblem:\n${e.q}\n\nMy attempt:\n${att}\n\n(For your reference only, the model solution is:\n${e.sol})`)}
+  else if(a==="toastx")$("#toast").hidden=true;
+});
+document.addEventListener("change",ev=>{
+  const b=ev.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==="read"){const s=ms(id);s.read=s.read||{};s.read[+b.dataset.i]=b.checked;if(b.checked)bump();else save();render(true)}
+  else if(a==="rub"){const p=S.proj[id]||(S.proj[id]={rubric:{}});p.rubric=p.rubric||{};p.rubric[+b.dataset.i]=b.checked;save();render(true)}
+  else if(a==="strict"){S.settings.strict=b.checked;save();toast(b.checked?"Strict mode on.":"Strict mode off. Everything is open.")}
+  else if(a==="gmodel"){G.model=b.value;saveG();enableAI()}
+  else if(a==="plink"){const p=S.proj[id]||(S.proj[id]={rubric:{}});p.link=b.value;save()}
+});
+document.addEventListener("input",ev=>{
+  const t=ev.target;
+  if(t.id==="code"){S.code[t.dataset.id]=t.value;save()}
+  else if(t.dataset&&t.dataset.act==="draft"){const id=t.dataset.id;const rv=route[0]==="review";const r=rv?(RV[id]||(RV[id]={})):(S.ex[id]||(S.ex[id]={}));r.draft=t.value;if(!rv)save()}
+});
+document.addEventListener("submit",ev=>{
+  const f=ev.target.closest("[data-act=ncheck]");if(!f)return;ev.preventDefault();
+  const id=f.dataset.id,mode=f.dataset.mode,e=EX[id],raw=f.querySelector("input").value,v=evalNum(raw);
+  if(!isFinite(v)){toast("Enter a number or a simple expression like 3/8 or sqrt(2).");return}
+  grade(id,mode,numOk(e,v),{raw});
+});
+function confirmInline(b,q){if(b.dataset.armed){return true}b.dataset.armed=1;const t=b.textContent;b.textContent=q+" Click again";setTimeout(()=>{if(b.isConnected){b.textContent=t;delete b.dataset.armed}},3500);return false}
+function edKey(e){const ta=e.target;
+  if(e.key==="Tab"){e.preventDefault();const s=ta.selectionStart,en=ta.selectionEnd;
+    if(e.shiftKey){const ls=ta.value.lastIndexOf("\n",s-1)+1;if(ta.value.slice(ls,ls+4)==="    "){ta.value=ta.value.slice(0,ls)+ta.value.slice(ls+4);ta.selectionStart=ta.selectionEnd=Math.max(ls,s-4)}}
+    else{ta.value=ta.value.slice(0,s)+"    "+ta.value.slice(en);ta.selectionStart=ta.selectionEnd=s+4}
+    S.code[ta.dataset.id]=ta.value;save()}
+  else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();runLab(ta.dataset.id,true)}
+  else if(e.key==="Enter"){const s=ta.selectionStart;const ls=ta.value.lastIndexOf("\n",s-1)+1;const ind=(ta.value.slice(ls,s).match(/^\s*/)||[""])[0]+(/:\s*$/.test(ta.value.slice(ls,s))?"    ":"");if(ind){e.preventDefault();ta.setRangeText("\n"+ind,s,ta.selectionEnd,"end");S.code[ta.dataset.id]=ta.value;save()}}
+}
+function exportFile(){const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="deep-end-backup-"+dkey()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("Backup downloaded.")}
+function importFile(ev){const f=ev.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);if(!o||o.v!==2)throw 0;S=Object.assign(blank(),o);save();render();toast("Progress restored.")}).catch(()=>toast("That file isn't a Deep End backup."))}
+let toastT=0;function toast(t){const e=$("#toast");$("#toastT").textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,4200)}
+
+/* ================= Python labs (Pyodide in a worker) ================= */
+const PYO=window.DE_PYO||"https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
+const WSRC=`importScripts("${PYO}pyodide.js");let py=null;
+self.onmessage=async e=>{const d=e.data;
+ try{
+  if(!py){postMessage({k:"status",s:"Downloading Python (about 10 MB, first run only)…"});py=await loadPyodide({indexURL:"${PYO}"})}
+  if(d.pkgs&&d.pkgs.length){postMessage({k:"status",s:"Loading "+d.pkgs.join(", ")+"…"});await py.loadPackage(d.pkgs)}
+  py.setStdout({batched:s=>postMessage({k:"out",s})});py.setStderr({batched:s=>postMessage({k:"err",s})});
+  const ns=py.globals.get("dict")();ns.set("__src__",d.code);ns.set("__name__","__main__");
+  postMessage({k:"status",s:"Running your code…",go:1});
+  try{await py.runPythonAsync(d.code,{globals:ns})}catch(err){postMessage({k:"error",w:"code",s:String(err.message||err)});return}
+  if(d.tests){postMessage({k:"status",s:"Running the tests…"});try{await py.runPythonAsync(d.tests,{globals:ns})}catch(err){postMessage({k:"error",w:"tests",s:String(err.message||err)});return}postMessage({k:"pass"})}
+  else postMessage({k:"done"});
+ }catch(err){postMessage({k:"error",w:"load",s:String(err.message||err)})}};`;
+let W=null,wTimer=0,wBusy=false;
+function worker(){if(!W){W=new Worker(URL.createObjectURL(new Blob([WSRC],{type:"text/javascript"})))}return W}
+function tidyTrace(s){const L=s.trim().split("\n");const i=L.findIndex(l=>/File "<exec>"/.test(l));const keep=(i>=0?L.slice(i):L.slice(-6)).filter(l=>!/^\s*File "\/lib\/python/.test(l));return keep.join("\n").replace(/File "<exec>"/g,"Your code")}
+function runLab(id,withTests){
+  if(wBusy){toast("Still running. Wait for it to finish.");return}
+  const m=MB[id],L=m.lab,out=$("#out"),ta=$("#code");if(!out||!ta)return;
+  if(withTests&&modLocked(m)){toast("This lab is locked.");return}
+  const code=ta.value;S.code[id]=code;
+  if(withTests){const s=ms(id);s.runs=(s.runs||0)+1;save()}
+  out.innerHTML="";const add=(t,c)=>{const sp=document.createElement("span");if(c)sp.className=c;sp.textContent=t+"\n";out.appendChild(sp);out.scrollTop=out.scrollHeight};
+  let w;try{w=worker()}catch(e){add("Couldn't start Python in this browser.","e");return}
+  wBusy=true;
+  const finish=()=>{wBusy=false;clearTimeout(wTimer)};
+  w.onmessage=ev=>{const d=ev.data;
+    if(d.k==="status"){add(d.s,"dim");if(d.go){clearTimeout(wTimer);wTimer=setTimeout(()=>{W.terminate();W=null;wBusy=false;add("Stopped after 60 seconds. Look for an infinite loop or a very slow step.","e")},60000)}}
+    else if(d.k==="out")add(d.s);
+    else if(d.k==="err")add(d.s,"e");
+    else if(d.k==="error"){finish();
+      if(d.w==="load")add("Couldn't load Python. Labs need an internet connection the first time.\n"+d.s,"e");
+      else if(d.w==="tests"){const msg=tidyTrace(d.s);const am=msg.match(/AssertionError:?\s*(.*)$/s);add("A test failed"+(am&&am[1]?": "+am[1].trim():".")+"\n","e");if(!am)add(msg,"e")}
+      else add(tidyTrace(d.s),"e");
+      if(withTests)render(true),reattachOut(out)}
+    else if(d.k==="pass"){finish();const s=ms(id);const first=!s.lab;s.lab=Date.now();if(first)bump();save();add("Passed. All tests green.","p");render(true);reattachOut(out);if(first)toast("Lab passed.")}
+    else if(d.k==="done"){finish();add("Finished.","dim")}
+  };
+  w.onerror=e=>{finish();add("Python crashed: "+(e.message||"unknown error"),"e");W=null};
+  w.postMessage({code,tests:withTests?L.tests:"",pkgs:L.pkgs||[]});
+}
+function reattachOut(old){const n=$("#out");if(n&&old&&n!==old){n.innerHTML=old.innerHTML;n.scrollTop=n.scrollHeight}}
+
+/* ================= optional Gemini tutor ================= */
+const GK="deepend.gemini",GBASE="https://generativelanguage.googleapis.com/v1beta/";
+let G={key:"",model:"",models:[]};
+try{G=Object.assign(G,JSON.parse(localStorage.getItem(GK)||"{}"))}catch(e){}
+let sample=null;
+function saveG(){try{localStorage.setItem(GK,JSON.stringify(G))}catch(e){}}
+function gErr(st){const e=new Error("Gemini error "+st);e.code=st===429?"rate":(st===400||st===401||st===403||st===404)?"key":"fail";return e}
+const errMsg=e=>e&&e.code==="rate"?"Gemini's free tier is rate-limited. Wait a minute and try again.":e&&e.code==="key"?"Google rejected the key or model. Check Settings.":"The tutor couldn't respond. Check your connection.";
+const toContents=a=>(typeof a==="string"?[{role:"user",content:a}]:a).map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:String(m.content)}]}));
+const partsText=j=>((j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
+async function gStream(input,o){o=o||{};
+  const res=await fetch(GBASE+"models/"+encodeURIComponent(G.model)+":streamGenerateContent?alt=sse",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":G.key},body:JSON.stringify({contents:toContents(input)}),signal:o.signal});
+  if(!res.ok)throw gErr(res.status);
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf="",text="";
+  const eat=l=>{l=l.trim();if(!l.startsWith("data:"))return;const d=l.slice(5).trim();if(!d||d==="[DONE]")return;try{const t=partsText(JSON.parse(d));if(t){text+=t;o.onText&&o.onText(text)}}catch(e){}};
+  for(;;){const r=await rd.read();if(r.done)break;buf+=dec.decode(r.value,{stream:true});let i;while((i=buf.indexOf("\n"))>=0){eat(buf.slice(0,i));buf=buf.slice(i+1)}}
+  eat(buf);return text}
+function enableAI(){sample=G.key&&G.model?gStream:null;document.body.classList.toggle("ai",!!sample)}
+enableAI();
+const ver=id=>{const m=id.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
+async function gConnect(){
+  const inp=$("#gkey"),st=$("#gstat"),key=(inp&&inp.value||"").trim();if(!key){toast("Paste a key first.");return}
+  st.textContent="Connecting…";
+  try{const res=await fetch(GBASE+"models?pageSize=200",{headers:{"x-goog-api-key":key}});if(!res.ok)throw gErr(res.status);
+    const ids=((await res.json()).models||[]).filter(m=>!m.supportedGenerationMethods||m.supportedGenerationMethods.includes("generateContent")).map(m=>String(m.name).replace(/^models\//,"")).filter(i=>/^gemini/i.test(i)&&!/(image|tts|audio|live|embed|robotics|computer|veo|imagen)/i.test(i)).sort((a,b)=>ver(b)-ver(a));
+    if(!ids.length){st.textContent="That key works, but no text models are available to it.";return}
+    G.key=key;G.models=ids;const stable=ids.filter(i=>/pro/i.test(i)&&!/(preview|exp)/i.test(i)).concat(ids.filter(i=>/flash/i.test(i)&&!/(lite|preview|exp)/i.test(i)));
+    G.model=ids.includes(G.model)?G.model:(stable[0]||ids[0]);saveG();enableAI();st.textContent="Testing "+G.model+"…";
+    await gStream("Reply with one word: ready");render(true);$("#gstat").textContent="Connected, model "+G.model;
+  }catch(e){st.textContent=e.code==="key"?"Google rejected that key. Check you copied all of it.":errMsg(e)}
+}
+let chat=[],ctrl=null;
+const TCH=[["Go deeper","Go deeper on the topic of this page. Show the mechanism underneath, with the mathematics."],["Socratic quiz","Ask me one hard question about this page. Wait for my answer before revealing anything."],["Find my gap","Ask me three short diagnostic questions to find which prerequisite I'm missing for this page."],["Connect it","How does this page's topic connect to modern large language models? Be specific and cite primary sources by title."]];
+function ctxText(){const[r0,r1]=route;if(r0==="m"&&MB[r1]){const m=MB[r1];return`Module "${m.title}" of ${MC[r1].code} ${MC[r1].title}. Briefing:\n${m.brief.slice(0,4000)}`}if(r0==="c"&&CB[r1])return`Course ${CB[r1].code} ${CB[r1].title}: ${CB[r1].tagline}`;return"The Deep End AI curriculum overview."}
+function tctx(){const e=$("#tctx");if(!e)return;const[r0,r1]=route;e.textContent=r0==="m"&&MB[r1]?MB[r1].title:r0==="c"&&CB[r1]?CB[r1].title:""}
+const SYS=()=>`You are a demanding, precise tutor inside "Deep End", a university-level AI curriculum. The learner is serious and wants rigor: use correct mathematics (LaTeX between $ signs), cite primary sources by author and title, never pad, never flatter. Prefer Socratic questions to giving answers away when they are working on a problem. Say plainly when something is uncertain.\n\nCurrent page context:\n${ctxText()}`;
+function openTutor(){$("#tutor").hidden=false;tctx();$("#tin").focus()}
+function closeTutor(){$("#tutor").hidden=true}
+async function tSend(text){
+  text=String(text||"").trim();if(!text)return;const l=$("#tlog");
+  l.insertAdjacentHTML("beforeend",`<div class="msg u">${esc(text.length>600?text.slice(0,600)+"…":text)}</div>`);chat.push({role:"user",content:text});
+  if(!sample){l.insertAdjacentHTML("beforeend",`<p class="mute">Add a Gemini key in <a href="#/settings" data-act="tclose">Settings</a> to use the tutor.</p>`);return}
+  if(ctrl)ctrl.abort();ctrl=new AbortController();
+  const b=document.createElement("div");b.className="msg a prose";b.innerHTML='<p class="mute">Thinking…</p>';l.appendChild(b);l.scrollTop=l.scrollHeight;
+  const msgs=chat.slice(-14).map(m=>({...m}));msgs[0]={role:"user",content:SYS()+"\n\n---\n\n"+msgs[0].content};
+  try{const t=await gStream(msgs,{onText:t=>{b.innerHTML=md(t);l.scrollTop=l.scrollHeight},signal:ctrl.signal});chat.push({role:"assistant",content:t});b.innerHTML=md(t)}
+  catch(e){if(e&&e.name==="AbortError")return;b.innerHTML=`<p class="mute">${esc(errMsg(e))}</p>`}
+}
+$("#tchips").innerHTML=TCH.map(([l],i)=>`<button class="btn sm" data-act="tchip" data-i="${i}">${l}</button>`).join("");
+$("#tform").addEventListener("submit",e=>{e.preventDefault();const v=$("#tin").value;$("#tin").value="";tSend(v)});
+$("#tin").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#tform").requestSubmit()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#tutor").hidden)closeTutor()});
+
+/* boot */
+lastHash=location.hash;
+document.querySelectorAll(".nav a").forEach(a=>{const k=a.dataset.nav;const ic={map:I.map,review:I.rev,library:I.lib,log:I.log,settings:I.set}[k];if(ic)a.insertAdjacentHTML("afterbegin",ic)});
+render();
+if(!S.seen){S.seen=1;save()}
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+window.__DE={S:()=>S,CS:()=>CS,md,evalNum,depth,grade,CB};
+})();

@@ -1,44 +1,25 @@
-# Deep End: your own website and app, free
+# Deep End
 
-This folder is a complete website. Put it online for free with GitHub Pages, then install it as an app on your Mac and your Android phone.
+A structured, university-level curriculum that takes you from Python and first-principles mathematics down to the frontier of AI. It is organised as a descent through five depth zones (Sunlit, Twilight, Midnight, Abyssal and Hadal). Each course has modules with deep briefings, required readings from university courses and textbooks, problem sets, Python labs that run in your browser, a final exam and a capstone project.
 
-## 1. Put it online (about 10 minutes, free)
+**Live site:** https://yash23-cpu.github.io/deep-end-AI-learning-website/
 
-1. Unzip this folder on your Mac.
-2. Create a free account at https://github.com (skip this if you already have one).
-3. Click **+** (top right) → **New repository**. Name it `deep-end`, set it to **Public**, and click **Create repository**. (GitHub's free plan only hosts websites from public repositories. Your progress and your AI key are never in the repository; they stay in your own browser.)
-4. On the new repository page, click **uploading an existing file**. Drag in **every file from this folder** (not the folder itself), then click **Commit changes**.
-5. Go to **Settings** → **Pages**. Under "Build and deployment", set **Source** to *Deploy from a branch*, **Branch** to `main` and the folder to `/ (root)`, then click **Save**.
-6. Wait a minute or two. Your site is live at `https://YOUR-USERNAME.github.io/deep-end/`.
+## How progress works
 
-## 2. Install it on your Mac
+Your progress is stored in your own browser (localStorage), never on a server. It survives updates to the site. To move it to another device, or to keep it safe, go to Settings and download a backup file, then restore it on the other device.
 
-- **Safari** (macOS Sonoma or newer): open your site → **File** → **Add to Dock**.
-- **Chrome**: open your site → click the install icon at the right end of the address bar (or ⋮ → **Cast, save and share** → **Install page as app**).
+The labs run real Python (Pyodide) inside the browser. The first lab downloads the Python runtime once (about 10 MB); after that, labs work offline.
 
-It opens in its own window with its own icon and works offline after the first visit.
+The optional AI tutor uses a Gemini API key that you paste in Settings. The key is stored only in your browser.
 
-## 3. Install it on Android
+## Clearing rules
 
-Open your site in Chrome → ⋮ → **Install app** (or **Add to Home screen**).
+- **Module:** read the briefing, finish the required readings, score at least 80% on the problem set, and pass the lab.
+- **Course:** clear every module, score at least 80% on the final exam, and complete the capstone project.
 
-### Optional: a real .apk file
+## Repository layout
 
-1. Go to https://www.pwabuilder.com and paste your site's address.
-2. Choose **Package for stores** → **Android** → **Download**.
-3. The zip contains an `.apk` you can install on your phone. Android will ask you to allow installs from your browser or file manager the first time.
+- `index.html`, `sw.js`, `manifest.webmanifest` and the icons are the built site, which GitHub Pages serves from the repository root.
+- `source/` holds the source: `src/` (app code and styles), `content/` (one file per course), `briefs/` (module briefings in Markdown), `tools/` (build, validation and test scripts) and `SCHEMA.md` (the content format).
 
-## 4. Turn on the AI tutor (optional, free)
-
-1. Go to https://aistudio.google.com/apikey and create a Gemini API key.
-2. In Deep End, open **Settings**, paste the key and tap **Save and connect**.
-
-Do this once on each device. The key stays in that browser and is only ever sent to Google. On Gemini's free tier, Google limits how many requests you can make per minute and may use what you send to improve its products.
-
-## Moving progress between devices
-
-Progress is saved in each browser separately. To move it: **Logbook** → **Back up or move your progress** → **Download backup file** on one device, then **Restore from a backup file** on the other.
-
-## Updating the site later
-
-Upload the changed files to the same repository (they replace the old ones). The installed app picks up the new version the next time it opens while online.
+To rebuild, run `npm install` inside `source/vendor` for `katex`, `acorn`, `@fontsource-variable/*` and `puppeteer-core`, then run `node tools/validate.js` and `node tools/build.js` inside `source/`, and copy `build/*` to the repository root.
