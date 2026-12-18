@@ -16,11 +16,11 @@ def starter(sol, hide=()):
         elif l.strip()=='' and out and out[-1]!='': out.append('')
         i+=1
     return '\n'.join(out).rstrip()+'\n'
-def lab(title,prompt,sol,test,pkgs=("numpy",),hide=()):
+def lab(title,prompt,sol,test,pkgs=("numpy",),hide=(),st=None):
     s=L(sol); t=L(test)
-    for x in (prompt,s,t): assert '${' not in x and '`' not in x.replace('\\`',''), title
+    for x in (prompt,s,t)+((L(st),) if st else ()): assert '${' not in x and '`' not in x.replace('\\`',''), title
     pk='['+','.join('"%s"'%p for p in pkgs)+']'
-    return 'lab:{title:"%s",pkgs:%s,\nprompt:md`%s`,\nstarter:md`%s`,\ntests:md`%s\n`,\nsolution:md`%s\n`}'%(title,pk,prompt,starter(s,hide),t,s)
+    return 'lab:{title:"%s",pkgs:%s,\nprompt:md`%s`,\nstarter:md`%s`,\ntests:md`%s\n`,\nsolution:md`%s\n`}'%(title,pk,prompt,(L(st)+'\n') if st else starter(s,hide),t,s)
 def rd(m,t,u,req,note=None):
     s='{min:%d,t:"%s",u:"%s",req:%s'%(m,t,u,'true' if req else 'false')
     if note: s+=',note:"%s"'%note
