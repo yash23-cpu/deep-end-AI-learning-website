@@ -12,10 +12,14 @@ The labs run real Python (Pyodide) inside the browser. The first lab downloads t
 
 The optional AI tutor uses a Gemini API key that you paste in Settings. The key is stored only in your browser.
 
+## Portfolio: proof on GitHub
+
+Every capstone must be pushed to its own public GitHub repository before it can be marked complete. The capstone page suggests a repository name, opens GitHub's new-repository form, and provides a README template with the rubric filled in. Every passed lab can be downloaded on its own, and the Portfolio page bundles all of them into a ready-to-push `deep-end-labs` folder (your code, the tests it passes, a README index and a requirements file). The tests run locally with `python test_<lab>.py`. The Portfolio page also generates a Markdown summary for a GitHub profile README. Nothing signs in to GitHub; you paste the links.
+
 ## Clearing rules
 
 - **Module:** read the briefing, finish the required readings, score at least 80% on the problem set, and pass the lab.
-- **Course:** clear every module, score at least 80% on the final exam, and complete the capstone project.
+- **Course:** clear every module, score at least 80% on the final exam, and complete the capstone project with its public GitHub repository linked.
 
 ## Repository layout
 

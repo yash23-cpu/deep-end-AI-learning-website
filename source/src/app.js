@@ -18,6 +18,7 @@ const I={
  map:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2v18M7 5h8M8 9h6M9 13h4M10 17h2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
  rev:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11a7 7 0 1 0 2.2-5.1M4 3.5V7h3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  lib:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 4h4v14H4zM9.5 4h4v14h-4zM15 5l3.4-.9 3 13.4-3.4.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" transform="translate(-1 0)"/></svg>',
+ pf:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 7.5h15v10.5h-15zM8 7.5V5h6v2.5M3.5 12h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
  log:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 18V9M9 18V4M14 18v-6M19 18V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
  set:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 2.5v3M11 16.5v3M2.5 11h3M16.5 11h3M5 5l2.1 2.1M14.9 14.9L17 17M5 17l2.1-2.1M14.9 7.1L17 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
 };
@@ -325,7 +326,7 @@ function labView(m){
   return `<div class="lab"><h2 style="font-size:28px;margin-bottom:12px">${esc(L.title)}</h2><div class="prose">${md(L.prompt)}</div>
   <div class="ed"><div class="edh"><span>Python${L.pkgs&&L.pkgs.length?" with "+L.pkgs.join(", "):""}, running in your browser</span><span>Tab indents. Ctrl+Enter runs the tests.</span></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" data-id="${m.id}" aria-label="Code editor">${esc(code)}</textarea></div>
   <div class="labbar"><button class="btn go" data-act="runlab" data-id="${m.id}">Run tests</button><button class="btn" data-act="runonly" data-id="${m.id}">Run without tests</button><button class="btn quiet" data-act="labreset" data-id="${m.id}">Reset to starter code</button>${s.lab||runs>=3?`<button class="btn quiet" data-act="labsol" data-id="${m.id}">Show reference solution</button>`:`<span class="mute small">The reference solution unlocks after 3 test runs.</span>`}</div>
-  <div class="out" id="out" aria-live="polite">${s.lab?'<span class="p">Passed. All tests green.</span>':"Output appears here."}</div><div id="sol"></div></div>`;
+  <div class="out" id="out" aria-live="polite">${s.lab?'<span class="p">Passed. All tests green.</span>':"Output appears here."}</div>${s.lab?labShip(m):""}<div id="sol"></div></div>`;
 }
 function examView(c){
   const Z=ZONES[c.zone-1],cs=CS[c.id],fl=finalLocked(c);
@@ -337,12 +338,149 @@ function examView(c){
 function projectView(c){
   const Z=ZONES[c.zone-1],P=c.project,ps=S.proj[c.id]||{rubric:{}},fl=finalLocked(c);
   const all=P.rubric.every((x,i)=>ps.rubric&&ps.rubric[i]);
-  let h=`<section class="band" style="--zc:${Z.c}"><div class="wrap">${crumbs([["Dive map","#/"],[c.code+" "+c.title,"#/c/"+c.id],["Capstone"]])}<div class="ph"><h1>${esc(P.title)}</h1></div></div></section><div class="wrap mgrid"><div><article class="prose">${md(P.brief)}</article></div>
+  let h=`<section class="band" style="--zc:${Z.c}"><div class="wrap">${crumbs([["Dive map","#/"],[c.code+" "+c.title,"#/c/"+c.id],["Capstone"]])}<div class="ph"><h1>${esc(P.title)}</h1></div></div></section><div class="wrap mgrid"><div><article class="prose">${md(P.brief)}</article>${shipPanel(c)}</div>
   <aside class="clear"><h3>Rubric</h3><p class="small mute" style="margin-top:0">Tick a line only when your work meets it. Nobody checks but you.</p><ul>${P.rubric.map((r,i)=>`<li class="${ps.rubric&&ps.rubric[i]?"ok":""}"><input type="checkbox" style="width:20px;height:20px;accent-color:#6FF3DE;flex:none" data-act="rub" data-id="${c.id}" data-i="${i}" ${ps.rubric&&ps.rubric[i]?"checked":""} ${fl?"disabled":""} aria-label="${esc(r)}"><span>${esc(r)}</span></li>`).join("")}</ul>
-  <label class="small mute" for="plink" style="display:block;margin-top:12px">Link to your work (optional)</label><input id="plink" type="text" data-act="plink" data-id="${c.id}" value="${esc(ps.link||"")}" placeholder="GitHub repository or notebook">
-  ${ps.done?`<p style="margin:14px 0 0">${I.check} Capstone complete.</p><button class="btn sm quiet" data-act="pundo" data-id="${c.id}">Mark as not complete</button>`:`<button class="btn go" data-act="pdone" data-id="${c.id}" ${all&&!fl?"":"disabled"}>Mark the capstone complete</button>${fl?'<p class="small mute">Unlocks when every module is cleared.</p>':""}`}</aside></div>`;
+  <ul style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px"><li class="${GH(ps.link)?"ok":""}">${GH(ps.link)?I.check:I.open}<span>${GH(ps.link)?`<a href="${esc(ps.link.trim())}" target="_blank" rel="noopener">Public repository linked</a>`:"Link a public GitHub repository (below the brief)"}</span></li></ul>
+  ${ps.done?`<p style="margin:14px 0 0">${I.check} Capstone complete.</p><button class="btn sm quiet" data-act="pundo" data-id="${c.id}">Mark as not complete</button>`:`<button class="btn go" data-act="pdone" data-id="${c.id}" ${all&&!fl&&GH(ps.link)?"":"disabled"}>Mark the capstone complete</button>${fl?'<p class="small mute">Unlocks when every module is cleared.</p>':""}`}</aside></div>`;
   return h;
 }
+/* ================= portfolio ================= */
+const GH=u=>/^https:\/\/(gist\.)?github\.com\/[A-Za-z0-9-]+(\/[A-Za-z0-9._-]+)?(\/\S*)?$/.test(String(u||"").trim());
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+const pf=()=>S.pf||(S.pf={user:"",labs:""});
+const ghUser=()=>String(pf().user||"").trim().replace(/^@/,"").replace(/[^A-Za-z0-9-]/g,"");
+const cCode=c=>c.code.toLowerCase().replace(/\s+/g,"");
+const capRepo=c=>"deep-end-"+cCode(c)+"-"+slug(c.project.title).split("-").slice(0,5).join("-");
+const courseDir=c=>cCode(c)+"-"+slug(c.title).split("-").slice(0,4).join("-");
+const labMod=m=>m.id+"_"+slug(m.title).split("-").slice(0,4).join("_");
+const LABS_REPO="deep-end-labs";
+const newRepoUrl=(name,desc)=>"https://github.com/new?"+new URLSearchParams({name,description:desc,visibility:"public",...(ghUser()?{owner:ghUser()}:{})});
+function capReadme(c){const P=c.project,ps=S.proj[c.id]||{},rb=ps.rubric||{};
+  return `# ${P.title}
+
+Capstone project for **${c.code} ${c.title}**, part of the Deep End AI curriculum.
+
+## What I built
+
+<!-- One paragraph: the system, the data, the scale, and the headline result. -->
+
+## Requirements
+
+${P.rubric.map((r,i)=>`- [${rb[i]?"x":" "}] ${r}`).join("\n")}
+
+## Results
+
+| Experiment | Metric | Result |
+|---|---|---|
+|  |  |  |
+
+<!-- Add plots in a figures/ folder and embed them here. -->
+
+## What I learned
+
+<!-- Three to five concrete lessons, each tied to a result above. -->
+
+## Reproduce
+
+\`\`\`bash
+pip install -r requirements.txt
+python main.py
+\`\`\`
+
+## References
+
+${(c.texts||[]).map(t=>`- [${t[0]}](${t[1]})`).join("\n")}
+`}
+function labFile(m){const c=MC[m.id],L=m.lab,code=S.code[m.id]!=null?S.code[m.id]:L.starter,s=S.mod[m.id]||{};
+  return `r"""${c.code} ${c.title}
+Module ${m.idx+1}: ${m.title}
+${L.title}
+${s.lab?"Tests passed on "+dkey(s.lab):"Tests not yet passed"}. Run: python test_${m.id}.py
+"""
+${code.replace(/\s+$/,"")}
+`}
+function labTest(m){return `import pathlib
+__src__ = pathlib.Path(__file__).with_name("${labMod(m)}.py").read_text()
+from ${labMod(m)} import *  # noqa: E402,F401,F403
+
+${m.lab.tests.replace(/\s+$/,"")}
+`}
+function passedLabs(){const out=[];for(const c of C)for(const m of c.modules)if(m.lab&&S.mod[m.id]&&S.mod[m.id].lab)out.push(m);return out}
+function labsReadme(){const ls=passedLabs(),u=ghUser(),base=pf().labs&&GH(pf().labs)?pf().labs.replace(/\/$/,""):u?`https://github.com/${u}/${LABS_REPO}`:"";
+  let t=`# Deep End labs
+
+My solutions to the programming labs of the Deep End AI curriculum. Every file here passed the lab's test suite in the browser; each folder holds my code and the tests it passes.
+
+\`\`\`bash
+pip install -r requirements.txt
+cd <folder> && python test_<lab>.py
+\`\`\`
+
+| Course | Lab | Passed |
+|---|---|---|
+`;
+  for(const m of ls){const c=MC[m.id],p=courseDir(c)+"/"+labMod(m)+".py";t+=`| ${c.code} | [${m.lab.title.replace(/^Lab:\s*/,"").replace(/^./,x=>x.toUpperCase())}](${base?base+"/blob/main/"+p:p}) | ${dkey(S.mod[m.id].lab)} |\n`}
+  return t}
+function profileMd(){const d=depth(),rk=rank(d),cl=C.filter(c=>CS[c.id].cleared),caps=C.filter(c=>c.project&&S.proj[c.id]&&GH(S.proj[c.id].link)),ls=passedLabs(),u=ghUser();
+  const labsUrl=pf().labs&&GH(pf().labs)?pf().labs:u?`https://github.com/${u}/${LABS_REPO}`:"";
+  let t=`## Deep End AI curriculum
+
+**${rk[1]}**, ${fmtM(d)} down. ${cl.length} of ${C.length} courses cleared, ${ls.length} labs passed${labsUrl?` ([code](${labsUrl}))`:""}.
+
+`;
+  if(caps.length)t+=`### Capstone projects
+
+${caps.map(c=>`- [${c.project.title}](${S.proj[c.id].link.trim()}): ${c.code} ${c.title}${S.proj[c.id].done?"":" (in progress)"}`).join("\n")}
+
+`;
+  if(cl.length)t+=`### Courses cleared
+
+${cl.map(c=>`- ${c.code} ${c.title}`).join("\n")}
+`;
+  return t}
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipBlob(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d=new Date();
+  const tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){const nm=enc.encode(f.name),da=enc.encode(f.data),crc=crc32(da);
+    const h=new DataView(new ArrayBuffer(30));[[0,0x04034b50,4],[4,20],[6,0x0800],[8,0],[10,tm],[12,dt],[14,crc,4],[18,da.length,4],[22,da.length,4],[26,nm.length],[28,0]].forEach(([o,v,n])=>n===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+    const c=new DataView(new ArrayBuffer(46));[[0,0x02014b50,4],[4,20],[6,20],[8,0x0800],[10,0],[12,tm],[14,dt],[16,crc,4],[20,da.length,4],[24,da.length,4],[28,nm.length],[30,0],[32,0],[34,0],[36,0],[38,0,4],[42,off,4]].forEach(([o,v,n])=>n===4?c.setUint32(o,v,true):c.setUint16(o,v,true));
+    parts.push(h,nm,da);cd.push(c,nm);off+=30+nm.length+da.length}
+  const size=cd.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  [[0,0x06054b50,4],[8,files.length],[10,files.length],[12,size,4],[16,off,4]].forEach(([o,v,n])=>n===4?e.setUint32(o,v,true):e.setUint16(o,v,true));
+  return new Blob([...parts,...cd,e],{type:"application/zip"})}
+function labsZip(){const ls=passedLabs(),pk=new Set();const files=[{name:LABS_REPO+"/README.md",data:labsReadme()}];
+  for(const m of ls){const dir=LABS_REPO+"/"+courseDir(MC[m.id])+"/";(m.lab.pkgs||[]).forEach(p=>pk.add(p));files.push({name:dir+labMod(m)+".py",data:labFile(m)},{name:dir+"test_"+m.id+".py",data:labTest(m)})}
+  files.push({name:LABS_REPO+"/requirements.txt",data:[...pk].sort().join("\n")+"\n"},{name:LABS_REPO+"/.gitignore",data:"__pycache__/\n*.pyc\n.venv/\n"});
+  return zipBlob(files)}
+function dl(name,data,type){const blob=data instanceof Blob?data:new Blob([data],{type:type||"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function copyText(t,what){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(what+" copied."),()=>toast("Copy failed: select the text and copy it by hand."))}
+function shipPanel(c){const P=c.project,ps=S.proj[c.id]||{},name=capRepo(c),ok=GH(ps.link),bad=ps.link&&!ok;
+  return `<div class="ship"><h3>Proof on GitHub</h3><p class="small mute">The capstone counts only once its code is public. Nothing here signs in to GitHub: you create the repository, push your work, and paste the link.</p>
+  <ol class="shipsteps"><li><span>Create a public repository named</span><div class="repo"><code>${esc(name)}</code><button class="btn sm quiet" data-act="pcopy" data-v="${esc(name)}">Copy</button></div><a class="btn sm" href="${esc(newRepoUrl(name,c.code+" capstone: "+P.title))}" target="_blank" rel="noopener">Create it on GitHub</a></li>
+  <li><span>Start from this README, then fill in what you built, your results and what you learned.</span><div class="row" style="margin:8px 0 0"><button class="btn sm" data-act="preadme" data-id="${c.id}">Download README.md</button><button class="btn sm quiet" data-act="preadmecopy" data-id="${c.id}">Copy</button></div></li>
+  <li><label for="plink">Paste the repository's link</label><input id="plink" type="text" inputmode="url" data-act="plink" data-id="${c.id}" value="${esc(ps.link||"")}" placeholder="https://github.com/you/${esc(name)}" aria-invalid="${bad?"true":"false"}">${ok?`<p class="small okline">${I.check}<a href="${esc(ps.link.trim())}" target="_blank" rel="noopener">Linked</a>. It appears in your <a href="#/portfolio">portfolio</a>.</p>`:bad?`<p class="small badline">That isn't a github.com link.</p>`:""}</li></ol></div>`}
+function labShip(m){const c=MC[m.id],path=LABS_REPO+"/"+courseDir(c)+"/"+labMod(m)+".py",s=S.mod[m.id]||{};
+  return `<div class="ship lab-ship"><div><h3>Commit it</h3><p class="small mute">Passing code belongs in your labs repository at <code>${esc(path)}</code>, next to the tests it passes. The <a href="#/portfolio">portfolio</a> page bundles every passed lab into one ready-to-push folder.</p></div><div class="row"><button class="btn sm" data-act="labdl" data-id="${m.id}">Download ${esc(labMod(m))}.py</button><button class="btn sm quiet" data-act="labtdl" data-id="${m.id}">Download its tests</button></div></div>`}
+function portfolioView(){const P=pf(),u=ghUser(),caps=C.filter(c=>c.project),ls=passedLabs();
+  const linked=caps.filter(c=>S.proj[c.id]&&GH(S.proj[c.id].link)),done=caps.filter(c=>S.proj[c.id]&&S.proj[c.id].done&&GH(S.proj[c.id].link));
+  const labsUrl=P.labs&&GH(P.labs)?P.labs.trim():"";
+  let h=`<section class="band" style="--zc:var(--z2)"><div class="wrap"><div class="ph"><h1>Portfolio</h1><p class="sub">Proof of work. Every capstone lives in its own public repository and every passed lab goes into one labs repository, so anyone can read the code behind the depth gauge.</p></div></div></section><div class="wrap lg">
+  <div class="big"><div><b>${done.length}<small style="font-size:22px;color:var(--mute)">/${caps.length}</small></b><span>capstones shipped</span></div><div><b>${linked.length}</b><span>capstone repositories linked</span></div><div><b>${ls.length}</b><span>labs passed and ready to commit</span></div></div>
+  <div class="sec form" style="max-width:none"><h2>Your GitHub</h2><div class="pfgrid"><div><label for="ghuser">GitHub username</label><input id="ghuser" type="text" data-act="ghuser" value="${esc(P.user||"")}" placeholder="octocat" autocomplete="off" spellcheck="false"><p class="small mute">Used only to fill in links. Stored in this browser.</p></div>
+  <div><label for="ghlabs">Labs repository link</label><input id="ghlabs" type="text" inputmode="url" data-act="ghlabs" value="${esc(P.labs||"")}" placeholder="https://github.com/${esc(u||"you")}/${LABS_REPO}" aria-invalid="${P.labs&&!labsUrl?"true":"false"}">${labsUrl?`<p class="small okline">${I.check}<a href="${esc(labsUrl)}" target="_blank" rel="noopener">Linked</a></p>`:P.labs?`<p class="small badline">That isn't a github.com link.</p>`:`<p class="small mute"><a href="${esc(newRepoUrl(LABS_REPO,"My solutions to the Deep End AI curriculum labs"))}" target="_blank" rel="noopener">Create ${LABS_REPO} on GitHub</a></p>`}</div></div></div>
+  <div class="sec"><h2>Capstones</h2><ul class="pfl">${caps.map(c=>{const ps=S.proj[c.id]||{},ok=GH(ps.link),st=ps.done&&ok?"Shipped":ps.done?"Complete, not linked":ok?"Repository linked":"Not started";
+    return `<li class="${ps.done&&ok?"got":ok?"half":""}"><span class="code">${esc(c.code)}</span><div class="t"><a href="#/p/${c.id}">${esc(c.project.title)}</a><span class="mute small">${ok?`<a href="${esc(ps.link.trim())}" target="_blank" rel="noopener">${esc(ps.link.trim().replace(/^https:\/\//,""))}</a>`:"Suggested repository: <code>"+esc(capRepo(c))+"</code>"}</span></div><span class="st ${ok?"on":""}">${st}</span></li>`}).join("")}</ul></div>
+  <div class="sec"><h2>Labs repository</h2><p class="mute" style="max-width:66ch">One download holds every lab you have passed: your code, the tests it passes, a README indexing them and a requirements file. Unzip it, then push the folder, or drag its contents onto the repository's Upload files page on github.com.</p>
+  <div class="row"><button class="btn go" data-act="labszip" ${ls.length?"":"disabled"}>Download ${LABS_REPO}.zip (${ls.length} lab${ls.length===1?"":"s"})</button></div>
+  <pre class="pfcmd"><code>cd ${LABS_REPO}
+git init &amp;&amp; git add . &amp;&amp; git commit -m "Deep End labs"
+git branch -M main
+git remote add origin https://github.com/${esc(u||"you")}/${LABS_REPO}.git
+git push -u origin main</code></pre></div>
+  <div class="sec"><h2>Profile summary</h2><p class="mute" style="max-width:66ch">Paste this into your GitHub profile README (a repository named after your username) or a CV. It lists only what you have linked or cleared.</p><textarea class="pfmd" readonly rows="12" aria-label="Profile summary in Markdown">${esc(profileMd())}</textarea><div class="row"><button class="btn" data-act="pfcopy">Copy Markdown</button><button class="btn quiet" data-act="pfdl">Download as .md</button></div></div>`;
+  return h+`</div>`}
+
 let rvQueue=null;
 function reviewView(){
   if(!rvQueue){rvQueue=dueList().sort(()=>Math.random()-.5);RV={}}
@@ -411,6 +549,7 @@ function render(keep){
   else if(r0==="review")v=reviewView();
   else if(r0==="library")v=libraryView();
   else if(r0==="log")v=logView();
+  else if(r0==="portfolio")v=portfolioView();
   else if(r0==="settings")v=settingsView();
   else v=mapView();
   app.innerHTML=v;setNav();
@@ -443,9 +582,17 @@ document.addEventListener("click",ev=>{
   else if(a==="labsol"){const s=$("#sol");s.innerHTML=`<h3 style="margin:24px 0 10px">Reference solution</h3><div class="prose"><pre><code>${hl(MB[id].lab.solution,"py")}</code></pre></div>`}
   else if(a==="rvnext"){delete RV[id].cur;render();scrollTo(0,0)}
   else if(a==="libf"){libF=b.dataset.f;render(true)}
-  else if(a==="pdone"){const p=S.proj[id]||(S.proj[id]={rubric:{}});p.done=Date.now();bump();render(true);toast("Capstone complete.")}
+  else if(a==="pdone"){const p=S.proj[id]||(S.proj[id]={rubric:{}});if(!GH(p.link)){toast("Link the public GitHub repository first.");return}p.done=Date.now();bump();render(true);toast("Capstone complete.")}
   else if(a==="pundo"){const p=S.proj[id];if(p)delete p.done;save();render(true)}
   else if(a==="export")exportFile();
+  else if(a==="pcopy")copyText(b.dataset.v,"Repository name");
+  else if(a==="preadme")dl("README.md",capReadme(CB[id]),"text/markdown");
+  else if(a==="preadmecopy")copyText(capReadme(CB[id]),"README");
+  else if(a==="labdl")dl(labMod(MB[id])+".py",labFile(MB[id]),"text/x-python");
+  else if(a==="labtdl")dl("test_"+id+".py",labTest(MB[id]),"text/x-python");
+  else if(a==="labszip"){dl(LABS_REPO+".zip",labsZip());toast("Labs repository downloaded.")}
+  else if(a==="pfcopy")copyText(profileMd(),"Profile summary");
+  else if(a==="pfdl")dl("deep-end-portfolio.md",profileMd(),"text/markdown");
   else if(a==="wipe"){if(confirmInline(b,"Erase everything?")){S=blank();try{localStorage.removeItem(KEY)}catch(e){}render();toast("All progress erased.")}}
   else if(a==="gsave")gConnect();
   else if(a==="gdel"){G={key:"",model:"",models:[]};saveG();enableAI();render(true)}
@@ -461,7 +608,9 @@ document.addEventListener("change",ev=>{
   else if(a==="rub"){const p=S.proj[id]||(S.proj[id]={rubric:{}});p.rubric=p.rubric||{};p.rubric[+b.dataset.i]=b.checked;save();render(true)}
   else if(a==="strict"){S.settings.strict=b.checked;save();toast(b.checked?"Strict mode on.":"Strict mode off. Everything is open.")}
   else if(a==="gmodel"){G.model=b.value;saveG();enableAI()}
-  else if(a==="plink"){const p=S.proj[id]||(S.proj[id]={rubric:{}});p.link=b.value;save()}
+  else if(a==="plink"){const p=S.proj[id]||(S.proj[id]={rubric:{}});p.link=b.value.trim();save();render(true)}
+  else if(a==="ghuser"){pf().user=b.value.trim();save();render(true)}
+  else if(a==="ghlabs"){pf().labs=b.value.trim();save();render(true)}
 });
 document.addEventListener("input",ev=>{
   const t=ev.target;
@@ -586,7 +735,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#tutor").hidden
 
 /* boot */
 lastHash=location.hash;
-document.querySelectorAll(".nav a").forEach(a=>{const k=a.dataset.nav;const ic={map:I.map,review:I.rev,library:I.lib,log:I.log,settings:I.set}[k];if(ic)a.insertAdjacentHTML("afterbegin",ic)});
+document.querySelectorAll(".nav a").forEach(a=>{const k=a.dataset.nav;const ic={map:I.map,review:I.rev,library:I.lib,log:I.log,portfolio:I.pf,settings:I.set}[k];if(ic)a.insertAdjacentHTML("afterbegin",ic)});
 render();
 if(!S.seen){S.seen=1;save()}
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
