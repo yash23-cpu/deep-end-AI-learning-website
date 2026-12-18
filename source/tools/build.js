@@ -18,7 +18,7 @@ const content=files.map(f=>fs.readFileSync(path.join(R,"content",f),"utf8")).joi
 let html=fs.readFileSync(path.join(R,"src/index.html"),"utf8");
 const put=(k,v)=>{html=html.split(k).join(v.replace(/<\/script/gi,"<\\/script"))};
 put("/*FONTS*/",fonts);put("/*KATEXCSS*/",kcss);put("/*APPCSS*/",fs.readFileSync(path.join(R,"src/app.css"),"utf8"));
-put("/*KATEXJS*/",kjs);put("/*CONTENT*/",content);put("/*APPJS*/",fs.readFileSync(path.join(R,"src/app.js"),"utf8"));
+put("/*KATEXJS*/",kjs);put("/*CONTENT*/",content);put("/*EXTRASJS*/",fs.readFileSync(path.join(R,"src/extras.js"),"utf8"));put("/*APPJS*/",fs.readFileSync(path.join(R,"src/app.js"),"utf8"));
 fs.writeFileSync(path.join(B,"index.html"),html);
 // static files
 {const h=require("crypto").createHash("sha256").update(fs.readFileSync(path.join(B,"index.html"))).digest("hex").slice(0,10);

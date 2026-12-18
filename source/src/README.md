@@ -16,6 +16,14 @@ The optional AI tutor uses a Gemini API key that you paste in Settings. The key 
 
 Every capstone must be pushed to its own public GitHub repository before it can be marked complete. The capstone page suggests a repository name, opens GitHub's new-repository form, and provides a README template with the rubric filled in. Every passed lab can be downloaded on its own, and the Portfolio page bundles all of them into a ready-to-push `deep-end-labs` folder (your code, the tests it passes, a README index and a requirements file). The tests run locally with `python test_<lab>.py`. The Portfolio page also generates a Markdown summary for a GitHub profile README. Nothing signs in to GitHub; you paste the links.
 
+## Career atlas, Drift and the quieter features
+
+- **Career atlas** charts eight paths at the crossings of AI with quantitative finance, investment management, crypto and DeFi, economics research and company building, plus the core AI roles. Each path lists rough pay ranges with sources, a typical week, the lifestyle, the courses on its route (its star brightens as you clear them), reading beyond the curriculum and portfolio projects. The founder path adds startup theses, each with its cheapest killing experiment. Module pages show which paths they count toward.
+- **Drift** is a corner with no tracking: beautiful proofs, odd papers and a short history of the field.
+- **Lore**: each zone on the dive map opens with a short true story from the history behind it.
+- **Re-entry**: after five or more days away, the dive map offers a short warm-up on what you last worked on, or lets you skip straight in.
+- **Dive mode** (experimental, in Settings or on any module page) hides everything except the work. Press Esc to surface.
+
 ## Clearing rules
 
 - **Module:** read the briefing, finish the required readings, score at least 80% on the problem set, and pass the lab.
@@ -24,6 +32,6 @@ Every capstone must be pushed to its own public GitHub repository before it can 
 ## Repository layout
 
 - `index.html`, `sw.js`, `manifest.webmanifest` and the icons are the built site, which GitHub Pages serves from the repository root.
-- `source/` holds the source: `src/` (app code and styles), `content/` (one file per course), `briefs/` (module briefings in Markdown), `tools/` (build, validation and test scripts) and `SCHEMA.md` (the content format).
+- `source/` holds the source: `src/` (app code, styles, and `extras.js` with the atlas, lore and Drift content), `content/` (one file per course), `briefs/` (module briefings in Markdown), `tools/` (build, validation and test scripts) and `SCHEMA.md` (the content format).
 
 To rebuild, run `npm install` inside `source/vendor` for `katex`, `acorn`, `@fontsource-variable/*` and `puppeteer-core`, then run `node tools/validate.js` and `node tools/build.js` inside `source/`, and copy `build/*` to the repository root.

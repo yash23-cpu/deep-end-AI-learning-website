@@ -20,6 +20,9 @@ const I={
  lib:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 4h4v14H4zM9.5 4h4v14h-4zM15 5l3.4-.9 3 13.4-3.4.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" transform="translate(-1 0)"/></svg>',
  pf:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 7.5h15v10.5h-15zM8 7.5V5h6v2.5M3.5 12h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
  log:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 18V9M9 18V4M14 18v-6M19 18V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+ atlas:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14.5 7.5l-2 5-5 2 2-5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+ drift:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 9c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2M3 15c2.7 0 2.7-2 5.3-2s2.7 2 5.4 2 2.6-2 5.3-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+ dive:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v10M4 8l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  set:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 2.5v3M11 16.5v3M2.5 11h3M16.5 11h3M5 5l2.1 2.1M14.9 14.9L17 17M5 17l2.1-2.1M14.9 7.1L17 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
 };
 
@@ -226,11 +229,11 @@ function mapView(){
   const d=depth(),rk=rank(d),nu=nextUp(),due=dueList().length,st=streak();
   const solved=Object.values(S.ex).filter(r=>r.ok===true||r.ok===1).length;
   let h=`<section class="hero"><div class="wrap hgrid"><div><h1>From first principles to the frontier of AI.</h1><p class="sub">${C.length} courses in five depth zones, modelled on the courses taught at MIT, Stanford, Berkeley and Harvard. Every module asks you to read the primary sources, solve problems, prove things and write code. It is supposed to be hard.</p></div>
-  <div class="next">${nu?`<p class="lbl">Next dive</p><h2>${esc(nu.m?nu.m.title:nu.title)}</h2><p>${esc(nu.c.code+" "+nu.c.title)}. ${esc(nu.what)}.</p><a class="btn go" href="${nu.href}">${S.seen?"Continue":"Start the descent"}</a>`:`<p class="lbl">Challenger Deep</p><h2>Everything is cleared.</h2><p>There is nothing deeper. Go write the paper.</p>`}
-  <div class="stats"><div><b>${fmtM(d)}</b><span>${esc(rk[1])}</span></div><div><b>${st}</b><span>day streak</span></div><div><b>${due}</b><span>reviews due</span></div><div><b>${solved}</b><span>problems solved</span></div></div></div></div></section>`;
+  <div class="hside">${rampPanel()}<div class="next">${nu?`<p class="lbl">Next dive</p><h2>${esc(nu.m?nu.m.title:nu.title)}</h2><p>${esc(nu.c.code+" "+nu.c.title)}. ${esc(nu.what)}.</p><a class="btn go" href="${nu.href}">${S.seen?"Continue":"Start the descent"}</a>`:`<p class="lbl">Challenger Deep</p><h2>Everything is cleared.</h2><p>There is nothing deeper. Go write the paper.</p>`}
+  <div class="stats"><div><b>${fmtM(d)}</b><span>${esc(rk[1])}</span></div><div><b>${st}</b><span>day streak</span></div><div><b>${due}</b><span>reviews due</span></div><div><b>${solved}</b><span>problems solved</span></div></div></div></div></div></section>`;
   h+=`<section class="descent" id="descent"><div class="wrap dgrid"><div class="ruler" id="ruler" aria-hidden="true"></div><div>`;
   ZONES.forEach((Z,z)=>{const zs=zoneStat(z);
-    h+=`<section class="zone" data-z="${z}"><div class="zh"><h2>${Z.n}</h2><span class="rng">${Z.a.toLocaleString()}–${Z.b.toLocaleString()} m</span></div><p class="zdesc">${Z.d}</p><div class="zbar" title="${pct(zs.f)} of this zone"><i style="width:${zs.f*100}%"></i></div><ul class="crs">`;
+    h+=`<section class="zone" data-z="${z}"><div class="zh"><h2>${Z.n}</h2><span class="rng">${Z.a.toLocaleString()}–${Z.b.toLocaleString()} m</span></div><p class="zdesc">${Z.d}</p>${DX.lore[z]?`<details class="lore"><summary><span class="ly">${esc(DX.lore[z].y)}</span><span>${esc(DX.lore[z].t)}</span></summary><div class="prose">${md(DX.lore[z].s)}</div></details>`:""}<div class="zbar" title="${pct(zs.f)} of this zone"><i style="width:${zs.f*100}%"></i></div><ul class="crs">`;
     for(const c of zs.courses){const cs=CS[c.id],lk=courseLocked(c);
       const stt=cs.cleared?"Cleared":lk?"Locked":cs.started?pct(cs.frac):"Not started";
       h+=`<li><a class="cr ${cs.cleared?"cleared":""} ${lk?"locked":""}" href="#/c/${c.id}"><span class="code">${esc(c.code)}</span><h3>${esc(c.title)}</h3><span class="meta">${esc(c.tagline)}</span><span class="side">${ticks(c)}<span class="st ${cs.started&&!cs.cleared?"on":""}">${lk?I.lock+" ":""}${stt}</span></span></a></li>`}
@@ -307,7 +310,7 @@ function moduleView(m,tab){
     if(ml)h+=lockNote(`Clear module ${m.idx} first. In strict mode modules open in order.`);
     else h+=labView(m);
   }
-  h+=`</div><aside class="clear"><h3>To clear this module</h3><ul>${st.crit.map(x=>`<li class="${x.ok?"ok":""}">${x.ok?I.check:I.open}<span>${esc(x.label)}</span></li>`).join("")}</ul>${st.cleared?nextLink(m):""}${budget(m)}</aside></div>`;
+  h+=`</div><aside class="clear"><h3>To clear this module</h3><ul>${st.crit.map(x=>`<li class="${x.ok?"ok":""}">${x.ok?I.check:I.open}<span>${esc(x.label)}</span></li>`).join("")}</ul>${st.cleared?nextLink(m):""}${budget(m)}${towards(c)}<button class="btn sm quiet divebtn" data-act="dive">${I.dive} Dive mode</button></aside></div>`;
   return h;
 }
 function budget(m){const T=modTime(m),rows=[["Briefing",T.b],["Required readings",T.r],["Problem set",T.p]].concat(T.l?[["Lab",T.l]]:[]);
@@ -481,19 +484,19 @@ git push -u origin main</code></pre></div>
   <div class="sec"><h2>Profile summary</h2><p class="mute" style="max-width:66ch">Paste this into your GitHub profile README (a repository named after your username) or a CV. It lists only what you have linked or cleared.</p><textarea class="pfmd" readonly rows="12" aria-label="Profile summary in Markdown">${esc(profileMd())}</textarea><div class="row"><button class="btn" data-act="pfcopy">Copy Markdown</button><button class="btn quiet" data-act="pfdl">Download as .md</button></div></div>`;
   return h+`</div>`}
 
-let rvQueue=null;
+let rvQueue=null,rvKind="due";
 function reviewView(){
-  if(!rvQueue){rvQueue=dueList().sort(()=>Math.random()-.5);RV={}}
+  const warm=route[1]==="warm";if(!rvQueue||rvKind!==(warm?"warm":"due")){rvKind=warm?"warm":"due";rvQueue=warm?warmIds():dueList().sort(()=>Math.random()-.5);RV={};if(warm){const k=lastActive();if(k){S.rampOff=k;save()}}}
   const pending=rvQueue.filter(id=>!RV[id]||RV[id].ok==null);
   const doneN=rvQueue.length-pending.length;
-  let h=`<section class="band" style="--zc:var(--z3)"><div class="wrap"><div class="ph"><h1>Review</h1><p class="sub">Spaced repetition over every problem you have answered. Miss one and it comes back tomorrow; get it right and the gap grows. Ten minutes a day keeps the shallow zones from silting up.</p></div></div></section><div class="wrap rv">`;
+  let h=`<section class="band" style="--zc:var(--z3)"><div class="wrap"><div class="ph">${warm?`<h1>Warm-up</h1><p class="sub">A few problems you have met before, from where you left off. Take your time; nothing here is scored against you.</p>`:`<h1>Review</h1><p class="sub">Spaced repetition over every problem you have answered. Miss one and it comes back tomorrow; get it right and the gap grows. Ten minutes a day keeps the shallow zones from silting up.</p>`}</div></div></section><div class="wrap rv">`;
   if(!rvQueue.length){h+=`<p class="empty">Nothing is due. Problems you answer join this queue automatically and resurface on a schedule. ${Object.keys(S.ex).length?"Come back tomorrow.":"Solve a problem set to start it."}</p>`;return h+`</div>`}
-  h+=`<div class="rvh"><b>${doneN} of ${rvQueue.length} reviewed today</b><div class="meter" style="max-width:300px"><i style="width:${doneN/rvQueue.length*100}%"></i></div></div>`;
+  h+=`<div class="rvh"><b>${doneN} of ${rvQueue.length} ${warm?"done":"reviewed today"}</b><div class="meter" style="max-width:300px"><i style="width:${doneN/rvQueue.length*100}%"></i></div></div>`;
   const cur=rvQueue.find(id=>RV[id]&&RV[id].ok!=null&&RV[id].cur)||null;
   const show=cur||pending[0];
   if(show){RV[show]=RV[show]||{};RV[show].cur=true;h+=exView(EX[show],doneN+(cur?0:1),"review");
     if(RV[show].ok!=null)h+=`<div class="row"><button class="btn go" data-act="rvnext" data-id="${show}">${pending.length?"Next":"Finish"}</button></div>`}
-  else h+=`<p class="empty">Done for today. ${rvQueue.length} problems reviewed.</p>`;
+  else h+=warm?`<p class="empty">Warmed up. <a href="#/">Back to the dive map</a>.</p>`:`<p class="empty">Done for today. ${rvQueue.length} problems reviewed.</p>`;
   return h+`</div>`;
 }
 let libQ="",libF="all";
@@ -527,6 +530,7 @@ function heat(){const t=dayNum();const start=t-7*26-((new Date().getDay()));let 
 function settingsView(){
   return `<section class="band" style="--zc:var(--z3)"><div class="wrap"><div class="ph"><h1>Settings</h1></div></div></section><div class="wrap form" style="padding-top:20px;padding-bottom:80px">
   <label class="switch"><input type="checkbox" data-act="strict" ${strict()?"checked":""}><span><b>Strict mode</b><br><span class="mute">Courses open only after their prerequisites are cleared, modules open in order, and finals open only after every module is cleared. Turn it off to roam freely; your depth still only counts cleared work.</span></span></label>
+  <label class="switch"><input type="checkbox" data-act="divemode" ${dive()?"checked":""}><span><b>Dive mode</b> <span class="tag t-opt">Experimental</span><br><span class="mute">Hides the navigation, sidebars and everything else except the work in front of you, and dims the water. Press Esc, or the Surface button, to come back up. You can also switch it on from any module.</span></span></label>
   <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:8px"><h2 style="font-size:24px">Optional AI tutor</h2><p class="mute">Deep End is complete without it. With a free Gemini key, a tutor drawer opens on any page and can critique your written proofs. Treat everything it says as a claim to verify.</p>
   <ol class="mute"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and create an API key.</li><li>Paste it below. It is stored only in this browser and sent only to Google.</li></ol>
   <label for="gkey">Gemini API key</label><input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" value="${esc(G.key)}">
@@ -534,6 +538,57 @@ function settingsView(){
   <div class="row"><button class="btn go" data-act="gsave">${G.key?"Reconnect":"Save and connect"}</button>${G.key?'<button class="btn" data-act="gdel">Remove key</button>':""}<span id="gstat" class="mute small">${G.key&&G.model?"Connected, model "+esc(G.model):""}</span></div></div>
   <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:24px"><h2 style="font-size:24px">Reset</h2><p class="mute">Erase all progress on this device. Download a backup from the Logbook first if you might want it back.</p><button class="btn" data-act="wipe">Erase all progress</button></div></div>`;
 }
+
+/* ================= career atlas, lore, drift, re-entry, dive mode ================= */
+const DX=window.DEX||{atlas:{paths:[],domains:[]},lore:[],drift:{history:[],papers:[],proofs:[]}};
+const AP={};for(const p of DX.atlas.paths)AP[p.id]=p;
+function pathReady(p){let u=0,d=0;for(const id of p.courses){const cs=CS[id];if(!cs)continue;u+=cs.units;d+=cs.done}return u?d/u:0}
+const pathsFor=cid=>DX.atlas.paths.filter(p=>p.courses.includes(cid));
+const cpill=id=>CB[id]?`<a class="pill ${CS[id].cleared?"ok":""}" href="#/c/${id}">${esc(CB[id].code+" "+CB[id].title)}</a>`:"";
+function towards(c){const ps=pathsFor(c.id);if(!ps.length)return"";return `<div class="toward"><h3>Counts toward</h3><div class="pills">${ps.map(p=>`<a class="pill" href="#/atlas/${p.id}">${esc(p.n)}</a>`).join("")}</div></div>`}
+function atlasChart(sel){const A=DX.atlas,D={};A.domains.forEach(d=>D[d.id]=d);const core=D.core;
+  let s=`<svg class="chart ${sel?"small":""}" viewBox="0 0 1000 600" role="group" aria-label="Chart of career paths">`;
+  for(const r of [90,180,270,360])s+=`<circle cx="${core.x}" cy="${core.y}" r="${r}" class="ring"/>`;
+  for(let k=0;k<16;k++){const a=k*Math.PI/8;s+=`<line class="rhumb" x1="${core.x}" y1="${core.y}" x2="${core.x+Math.cos(a)*520}" y2="${core.y+Math.sin(a)*520}"/>`}
+  for(const p of A.paths)for(const d of p.dom.concat(p.dom.includes("core")?[]:["core"])){const t=D[d];s+=`<line class="route ${sel===p.id?"on":""} ${p.id==="founder"&&d!=="company"&&d!=="core"?"dash":""}" x1="${p.x}" y1="${p.y}" x2="${t.x}" y2="${t.y}"/>`}
+  for(const d of A.domains){if(d.id==="core")continue;s+=`<g class="port"><circle cx="${d.x}" cy="${d.y}" r="30"/><text x="${d.x}" y="${d.y+5}" text-anchor="middle">${esc(d.n)}</text></g>`}
+  s+=`<g class="port core"><circle cx="${core.x}" cy="${core.y}" r="40"/><text x="${core.x}" y="${core.y+6}" text-anchor="middle">AI</text></g>`;
+  for(const p of A.paths){const f=pathReady(p),r=7+f*9,left=p.x<core.x;
+    s+=`<a href="#/atlas/${p.id}" class="star ${sel===p.id?"on":""}" aria-label="${esc(p.n)}, ${pct(f)} of its route cleared"><circle class="halo" cx="${p.x}" cy="${p.y}" r="${r+12}"/><circle class="dot" cx="${p.x}" cy="${p.y}" r="${r}"/><text x="${p.x+(left?-r-10:r+10)}" y="${p.y+5}" text-anchor="${left?"end":"start"}">${esc(p.n)}</text></a>`}
+  return s+`</svg>`}
+function atlasView(id){const A=DX.atlas,p=AP[id];
+  let h=`<section class="band atlasband" style="--zc:var(--z5)"><div class="wrap">${p?crumbs([["Career atlas","#/atlas"],[p.n]]):""}<div class="ph"><h1>${p?esc(p.n):"Career atlas"}</h1><p class="sub">${p?esc(p.tag):"Not a ladder. A chart of where this curriculum can take you, at the crossings between AI and the worlds you care about: markets, crypto, economics and building companies. Each star brightens as you clear the courses on its route."}</p></div></div></section>`;
+  h+=`<div class="wrap atlas">${atlasChart(id)}`;
+  if(!p){h+=`<ul class="pcards">${A.paths.map(q=>{const f=pathReady(q);return `<li><a href="#/atlas/${q.id}"><span class="tagl">${esc(q.tag)}</span><h3>${esc(q.n)}</h3><p>${esc(q.pitch)}</p><span class="meter"><i style="width:${f*100}%"></i></span><span class="small mute">${pct(f)} of its route cleared</span></a></li>`}).join("")}</ul>`;
+    return h+`<p class="small mute fine">Pay figures are rough ranges from posted salaries and self-reported data, gathered in ${esc(A.updated)}. Each path lists its sources. Markets move; treat them as orientation, not promises.</p></div>`}
+  const f=pathReady(p);
+  h+=`<div class="dossier"><div class="dmain"><p class="pitch">${esc(p.pitch)}</p>
+  <section><h2>The money</h2><table class="pay"><tbody>${p.pay.map(([a,b])=>`<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join("")}</tbody></table><p>${esc(p.money)}</p>${p.src&&p.src.length?`<p class="small mute">Sources: ${p.src.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("; ")}. Gathered ${esc(A.updated)}; treat as rough ranges.</p>`:""}</section>
+  <section><h2>A week in the life</h2><ol class="week">${p.week.map(([d,t])=>`<li><b>${esc(d)}</b><span>${esc(t)}</span></li>`).join("")}</ol></section>
+  <section><h2>The life</h2><p>${esc(p.life)}</p></section>
+  ${p.theses?`<section><h2>Startup theses</h2><p class="mute">Hard problems this curriculum equips you to attack. Each comes with the cheapest experiment that could kill it, which is the right first step for any idea.</p><div class="theses">${p.theses.map(t=>`<article class="thesis"><h3>${esc(t.n)}</h3><p>${esc(t.p)}</p><dl><dt>Why now</dt><dd>${esc(t.why)}</dd><dt>Your edge</dt><dd class="pills">${t.edge.map(cpill).join("")}</dd><dt>First test</dt><dd>${esc(t.test)}</dd><dt>Main risk</dt><dd>${esc(t.risk)}</dd></dl></article>`).join("")}</div></section>`:""}
+  <section><h2>Build for your portfolio</h2><ul class="blist">${p.build.map(b=>`<li>${esc(b)}</li>`).join("")}</ul><p class="small mute">Ship these like capstones: a public repository, linked from your <a href="#/portfolio">Portfolio</a>.</p></section>
+  <section><h2>Beyond Deep End</h2><p class="mute">What this path needs that the curriculum does not teach.</p><ul class="blist">${p.beyond.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></section></div>
+  <aside class="aside"><div><h3>Your route</h3><div class="meter" style="margin:6px 0"><i style="width:${f*100}%"></i></div><p class="small mute" style="margin-top:0">${pct(f)} of the courses on this route cleared</p><div class="pills">${p.courses.map(cpill).join("")}</div></div>
+  <div><h3>Other routes</h3><ul>${DX.atlas.paths.filter(q=>q!==p).map(q=>`<li><a href="#/atlas/${q.id}">${esc(q.n)}</a></li>`).join("")}</ul></div></aside></div>`;
+  return h+`</div>`}
+let driftPick=null;
+function driftItems(){const D=DX.drift;return D.proofs.map((x,i)=>"p"+i).concat(D.papers.map((x,i)=>"o"+i),D.history.map((x,i)=>"h"+i))}
+function driftView(){const D=DX.drift;
+  let h=`<section class="band driftband" style="--zc:var(--z2)"><div class="wrap"><div class="ph"><h1>Drift</h1><p class="sub">Nothing here counts and nothing is tracked. Wander through beautiful proofs, strange papers and the history of the field, for as long or as little as you like.</p><div class="row" style="margin-top:18px"><button class="btn lum" data-act="drift">Take me somewhere</button></div></div></div></section><div class="wrap drift">`;
+  h+=`<section><h2>Beautiful proofs</h2><div class="proofs">${D.proofs.map((x,i)=>`<article class="pcard ${driftPick==="p"+i?"pick":""}" id="d-p${i}"><h3>${esc(x.t)}</h3><p class="by">${esc(x.by)}</p><div class="prose">${md(x.s)}</div></article>`).join("")}</div></section>`;
+  h+=`<section><h2>Odd and wonderful papers</h2><ul class="odd">${D.papers.map(([t,u,n],i)=>`<li class="${driftPick==="o"+i?"pick":""}" id="d-o${i}"><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a><p>${esc(n)}</p></li>`).join("")}</ul></section>`;
+  h+=`<section><h2>A short history of thinking machines</h2><ol class="tl">${D.history.map(([y,t,n],i)=>`<li class="${driftPick==="h"+i?"pick":""}" id="d-h${i}"><span class="yr">${esc(y)}</span><div><h3>${esc(t)}</h3><p>${esc(n)}</p></div></li>`).join("")}</ol></section>`;
+  return h+`</div>`}
+function lastActive(){const today=dkey();let best=null;for(const[k,v]of Object.entries(S.days))if(v>0&&k!==today&&(!best||k>best))best=k;return S.days[today]>0?null:best}
+function gapDays(k){const[y,m,d]=k.split("-").map(Number);return dayNum()-dayNum(new Date(y,m-1,d,12).getTime())}
+function warmIds(){return Object.entries(S.ex).filter(([id,r])=>EX[id]&&r.ts&&r.ok!=null&&EX[id].t!=="proof").sort((a,b)=>b[1].ts-a[1].ts).slice(0,5).map(([id])=>id)}
+function rampPanel(){const k=lastActive();if(!k||S.rampOff===k)return"";const g=gapDays(k);if(g<5)return"";
+  const last=Object.values(S.ex).filter(r=>r.ts).sort((a,b)=>b.ts-a.ts)[0],lid=last&&Object.keys(S.ex).find(id=>S.ex[id]===last),lm=lid&&EX[lid]&&EX[lid].home.m?MB[EX[lid].home.m]:null;
+  const w=warmIds().length;
+  return `<div class="ramp"><p class="lbl">Welcome back</p><h2>The water's just as you left it.</h2><p>Your last dive was ${plural(g,"day")} ago${lm?`, in <a href="#/m/${lm.id}/brief">${esc(lm.title)}</a>`:""}. ${w?`A ${w}-problem warm-up on what you last worked on brings it back. Nothing is scored.`:"Pick up wherever you like."}</p><div class="row">${w?`<a class="btn go" href="#/review/warm">Warm up</a>`:""}<button class="btn" data-act="rampoff" data-k="${k}">${w?"Skip, dive straight in":"Got it"}</button></div></div>`}
+const dive=()=>!!S.settings.dive;
+function setDive(on){S.settings.dive=on;save();document.body.classList.toggle("dive",on);toast(on?"Dive mode on. Press Esc or Surface to come back up.":"Dive mode off.")}
 
 /* ================= render + router ================= */
 function render(keep){
@@ -550,6 +605,8 @@ function render(keep){
   else if(r0==="library")v=libraryView();
   else if(r0==="log")v=logView();
   else if(r0==="portfolio")v=portfolioView();
+  else if(r0==="atlas")v=atlasView(r1);
+  else if(r0==="drift")v=driftView();
   else if(r0==="settings")v=settingsView();
   else v=mapView();
   app.innerHTML=v;setNav();
@@ -601,11 +658,15 @@ document.addEventListener("click",ev=>{
   else if(a==="tchip")tSend(TCH[+b.dataset.i][1]);
   else if(a==="critique"){const e=EX[id];const ta=document.querySelector(`textarea[data-id="${id}"]`);const att=ta?ta.value.trim():"";if(!att){toast("Write an attempt first.");return}openTutor();tSend(`Critique my attempt at this problem rigorously. Point out every gap or error, but do NOT give me the full solution.\n\nProblem:\n${e.q}\n\nMy attempt:\n${att}\n\n(For your reference only, the model solution is:\n${e.sol})`)}
   else if(a==="toastx")$("#toast").hidden=true;
+  else if(a==="rampoff"){S.rampOff=b.dataset.k;save();render(true)}
+  else if(a==="drift"){const all=driftItems();let n;do{n=all[Math.floor(Math.random()*all.length)]}while(all.length>1&&n===driftPick);driftPick=n;render(true);const el=document.getElementById("d-"+n);if(el)el.scrollIntoView({block:"center"})}
+  else if(a==="dive")setDive(!dive());
 });
 document.addEventListener("change",ev=>{
   const b=ev.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==="read"){const s=ms(id);s.read=s.read||{};s.read[+b.dataset.i]=b.checked;if(b.checked)bump();else save();render(true)}
   else if(a==="rub"){const p=S.proj[id]||(S.proj[id]={rubric:{}});p.rubric=p.rubric||{};p.rubric[+b.dataset.i]=b.checked;save();render(true)}
+  else if(a==="divemode"){setDive(b.checked)}
   else if(a==="strict"){S.settings.strict=b.checked;save();toast(b.checked?"Strict mode on.":"Strict mode off. Everything is open.")}
   else if(a==="gmodel"){G.model=b.value;saveG();enableAI()}
   else if(a==="plink"){const p=S.proj[id]||(S.proj[id]={rubric:{}});p.link=b.value.trim();save();render(true)}
@@ -731,11 +792,12 @@ async function tSend(text){
 $("#tchips").innerHTML=TCH.map(([l],i)=>`<button class="btn sm" data-act="tchip" data-i="${i}">${l}</button>`).join("");
 $("#tform").addEventListener("submit",e=>{e.preventDefault();const v=$("#tin").value;$("#tin").value="";tSend(v)});
 $("#tin").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#tform").requestSubmit()}});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#tutor").hidden)closeTutor()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("#tutor").hidden)closeTutor();else if(dive())setDive(false)});
+document.body.classList.toggle("dive",dive());
 
 /* boot */
 lastHash=location.hash;
-document.querySelectorAll(".nav a").forEach(a=>{const k=a.dataset.nav;const ic={map:I.map,review:I.rev,library:I.lib,log:I.log,portfolio:I.pf,settings:I.set}[k];if(ic)a.insertAdjacentHTML("afterbegin",ic)});
+document.querySelectorAll(".nav a").forEach(a=>{const k=a.dataset.nav;const ic={map:I.map,review:I.rev,atlas:I.atlas,drift:I.drift,library:I.lib,log:I.log,portfolio:I.pf,settings:I.set}[k];if(ic)a.insertAdjacentHTML("afterbegin",ic)});
 render();
 if(!S.seen){S.seen=1;save()}
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
