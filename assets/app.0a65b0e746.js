@@ -718,6 +718,7 @@ function logView(){
   <div class="big"><div class="l"><b>${fmtM(d)}</b><span>${esc(rk[1])}</span></div><div><b>${st}</b><span>day streak</span></div><div><b>${mods}<small style="font-size:22px;color:var(--mute)">/${allm}</small></b><span>modules cleared</span></div><div><b>${courses}<small style="font-size:22px;color:var(--mute)">/${C.length}</small></b><span>courses cleared</span></div><div><b>${right}</b><span>problems solved${ex.length?", "+pct(right/ex.length)+" accuracy":""}</span></div><div><b>${labs}</b><span>labs passed</span></div></div>`;
   h+=`<div class="sec"><h2>Dive log</h2>${heat()}</div>`;
   h+=`<div class="sec"><h2>Depth by zone</h2>${ZONES.map((Z,z)=>{const s=zoneStat(z);return `<div class="zp"><span>${Z.n}</span><div class="meter"><i style="width:${s.f*100}%"></i></div><span class="mute">${pct(s.f)}</span></div>`}).join("")}</div>`;
+  h+=dkSection();
   h+=`<div class="sec"><h2>Ranks</h2><ul class="ranks">${RANKS.map(r=>`<li class="${d>=r[0]-.5?"got":""} ${r===rk?"now":""}"><b>${r[1]}</b>${r[0].toLocaleString()} m. ${r[2]}</li>`).join("")}</ul></div>`;
   h+=`<div class="sec"><h2>Back up or move your progress</h2><p class="mute" style="max-width:62ch">Progress lives in this browser only. Download a backup file to keep it safe or to move it to another device, then restore it there.</p><div class="row"><button class="btn" data-act="export">Download backup file</button><label class="btn" style="margin:0">Restore from a backup file<input type="file" accept="application/json,.json" id="imp" hidden></label></div></div>`;
   return h+`</div>`;
@@ -737,6 +738,54 @@ function settingsView(){
   <div class="row"><button class="btn go" data-act="gsave">${G.key?"Reconnect":"Save and connect"}</button>${G.key?'<button class="btn" data-act="gdel">Remove key</button>':""}<span id="gstat" class="mute small">${G.key&&G.model?"Connected, model "+esc(G.model):""}</span></div></div>
   <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:24px"><h2 style="font-size:24px">Reset</h2><p class="mute">Erase all progress on this device. Download a backup from the Logbook first if you might want it back.</p><button class="btn" data-act="wipe">Erase all progress</button></div></div>`;
 }
+
+/* ---------- the Dunning–Kruger curve, modelled honestly ---------- */
+const DKP={mu0:.6,k:10,e0:.45,al:.1,efb:.05,g:.25};
+function dkMeasure(){const B={},N=Object.keys(EX).length;let att=0,sc=0,tot=0;
+  for(const id in EX){const h=EX[id].home,key=h.m||"x"+h.c,b=B[key]||(B[key]={n:0,a:1,b:3});b.n++;
+    const cr=exCredit(id);if(cr==null)continue;const tries=Math.max(1,(S.ex[id].n||1));b.a+=cr;b.b+=(1-cr)+(tries-1);att++;sc+=cr;tot+=tries}
+  let m=0,v=0;for(const k in B){const b=B[k],w=b.n/N,s=b.a+b.b;m+=w*b.a/s;v+=w*w*b.a*b.b/(s*s*(s+1))}
+  const acc=tot>=20?sc/tot:.8;return {m,sd:Math.sqrt(v),x:att/N,N,att,acc,own:tot>=20}}
+const dkS=(x,a)=>(1-x)*DKP.g+x*a;
+function dkFelt(x,a,fb){const s=dkS(x,a),e=fb?DKP.efb:DKP.e0-DKP.al*s,ne=x*DKM.N*(1-2*e)**2;return (DKP.k*DKP.mu0+ne*s)/(DKP.k+ne)}
+const dkPop=x=>.12+.78*Math.exp(-(((x-.08)/.07)**2))+.65/(1+Math.exp(-(x-.6)/.1));
+const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+let DKM=null;
+function dkSection(){const M=DKM=dkMeasure(),a=M.acc,nar=matchMedia("(max-width:600px)").matches,W=760,H=nar?520:400,L=nar?70:56,R=nar?24:150,T=20,Bm=46,pw=W-L-R,ph=H-T-Bm;
+  const X=x=>L+x*pw,Y=y=>T+(1-y)*ph,path=f=>{let d="";for(let i=0;i<=100;i++){const x=i/100;d+=(i?"L":"M")+X(x).toFixed(1)+" "+Y(Math.min(1,Math.max(0,f(x)))).toFixed(1)}return d};
+  const lines=[["s-act","Measured, at your pace",x=>dkS(x,a)],["s-fb","Felt, with graded answers",x=>dkFelt(x,a,true)],["s-nofb","Felt, judging yourself",x=>dkFelt(x,a,false)]];
+  let s=`<svg class="dkc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Measured skill and modelled self-assessment along the Deep End path">`;
+  for(const t of [0,.25,.5,.75,1])s+=`<line class="gr" x1="${L}" x2="${L+pw}" y1="${Y(t)}" y2="${Y(t)}"/><text class="ax" x="${L-10}" y="${Y(t)+4}" text-anchor="end">${t*100}%</text>`;
+  for(const t of [0,.25,.5,.75,1])s+=`<text class="ax" x="${X(t)}" y="${H-Bm+22}" text-anchor="middle">${t*100}%</text>`;
+  s+=`<text class="ax" x="${L+pw/2}" y="${H-6}" text-anchor="middle">Share of Deep End's problems attempted</text><text class="ax yt" transform="translate(14 ${T+ph/2}) rotate(-90)" text-anchor="middle">Share you'd solve</text>`;
+  s+=`<path class="pop" d="${path(dkPop)}"/>`;
+  const ends=lines.map(([c,n,f])=>[c,n,Y(f(1))]);ends.push(["s-pop","Internet version",Y(dkPop(1))]);ends.sort((p,q)=>p[2]-q[2]);for(let i=1;i<ends.length;i++)if(ends[i][2]-ends[i-1][2]<17)ends[i][2]=ends[i-1][2]+17;
+  for(const [c,n,f] of lines)s+=`<path class="ln ${c}" d="${path(f)}"/>`;
+  if(!nar)for(const [c,n,y] of ends)s+=`<text class="dlab ${c}" x="${X(1)+8}" y="${y+4}">${n}</text>`;
+  const lo=Math.max(0,M.m-1.2816*M.sd),hi=Math.min(1,M.m+1.2816*M.sd);
+  s+=`<g class="you"><line x1="${X(M.x)}" x2="${X(M.x)}" y1="${Y(lo)}" y2="${Y(hi)}"/><circle cx="${X(M.x)}" cy="${Y(M.m)}" r="6"/><text x="${X(M.x)+(M.x>.8?-10:10)}" y="${Y(M.m)+22}" text-anchor="${M.x>.8?"end":"start"}">You</text></g>`;
+  for(const [t,g,x] of (S.dkg||[]).slice(-12))s+=`<rect class="guess" x="${X(x)-5}" y="${Y(g)-5}" width="10" height="10" transform="rotate(45 ${X(x)} ${Y(g)})"><title>Your guess on ${new Date(t).toLocaleDateString()}: ${pct(g)}</title></rect>`;
+  s+=`<g class="hov" hidden><line y1="${T}" y2="${T+ph}"/></g><rect class="hit" x="${L}" y="${T}" width="${pw}" height="${ph}" data-l="${L}" data-w="${pw}"/></svg>`;
+  const gs=S.dkg||[],lg=gs[gs.length-1],pOver=lg?Phi((lg[1]-M.m)/Math.max(M.sd,1e-3)):null,pp=p=>p>.99?">99%":p<.01?"<1%":pct(p);
+  const tab=[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1].map(x=>`<tr><td>${pct(x)}</td>${lines.map(l=>`<td>${pct(l[2](x))}</td>`).join("")}<td>${pct(dkPop(x))}</td></tr>`).join("");
+  return `<div class="sec dk"><h2>The Dunning–Kruger curve, done honestly</h2>
+  <p class="mute dkint">The famous "Mount Stupid" drawing isn't in the 1999 data. What Dunning and Kruger actually found is a flat line: people at the bottom rated themselves near the 62nd percentile while scoring at the 12th, and the best slightly underrated themselves. Much of that pattern is what probability does to a noisy guess, pulled toward a confident starting belief. Below, the dot and the solid line come from your own record: where you are, and where your current accuracy leads. The other two lines model how a typical learner would <em>feel</em> at each point on this path.</p>
+  <div class="dkwrap">${s}<div class="dktip" hidden></div></div>
+  <div class="dkleg"><span><i class="k s-act"></i>Measured, at your pace</span><span><i class="k s-fb"></i>Felt, with graded answers</span><span><i class="k s-nofb"></i>Felt, judging yourself</span><span><i class="k s-pop"></i>Internet version (not in the data)</span><span><i class="k you"></i>You, with 80% interval</span>${gs.length?`<span><i class="k gs"></i>Your guesses</span>`:""}</div>
+  <div class="dkstats"><div><b>${pct(M.m)}</b><span>of all ${M.N.toLocaleString()} problems you'd likely solve now (80% interval ${pct(lo)} to ${pct(hi)})${M.att<20?". Mostly the starting assumption until you've attempted more":""}</span></div><div><b>${pct(dkFelt(M.x,a,false))}</b><span>what a typical learner at your point would believe, marking their own work</span></div>${lg?(M.att>=20?`<div><b>${pp(pOver)}</b><span>chance your last guess (${pct(lg[1])}) overestimates you</span></div>`:`<div><b>${pct(lg[1])}</b><span>your last guess. After 20 attempted problems, this becomes the chance that it overestimates you.</span></div>`):""}</div>
+  <div class="dkguess"><label for="dkg">Before looking too hard: what share of Deep End's problems do you think you could solve today?</label><div class="row"><input id="dkg" type="range" min="0" max="100" step="1" value="${lg?Math.round(lg[1]*100):50}" data-dkg><output id="dkgo">${lg?Math.round(lg[1]*100):50}%</output><button class="btn sm" data-act="dkguess">Place my guess</button></div><p class="small mute">Optional, and only for you. Each guess appears as a diamond, so you can watch your own calibration over time.</p></div>
+  <details class="dkhow"><summary>How this is computed</summary><div class="prose">
+  <p><b>Measured skill.</b> Each module's skill is a Beta distribution. It starts at Beta(1, 3), a mean of 25%, roughly guessing. Every problem you finish adds its credit to successes and the rest to failures, and each retry counts as one more miss. Your skill is the average over every module, weighted by how many problems it holds, so untouched modules count at their prior. The interval comes from the posterior variance. ${M.own?`Your accuracy so far is ${pct(a)}.`:`Until you have 20 attempts, the typical path assumes 80% accuracy on attempted work.`}</p>
+  <p><b>Felt skill.</b> This follows the rational model of Jansen, Rafferty and Griffiths (2021). A learner starts with a confident belief of ${pct(DKP.mu0)}, worth ${DKP.k} problems of evidence, which is near what participants claimed in the original studies. Each problem is a glimpse of true skill, but you misjudge your own answer with probability ε. A misjudged glimpse carries only (1 − 2ε)² of a real one. So felt skill = (${DKP.k} × ${DKP.mu0} + n·(1 − 2ε)²·s) / (${DKP.k} + n·(1 − 2ε)²). Judging yourself uses their best fit, ε = ${DKP.e0} − ${DKP.al}·s, where weaker performers misjudge more. Deep End grades most answers, so with graded answers ε = ${DKP.efb}, and belief snaps to reality within a few dozen problems.</p>
+  <p><b>Caveat.</b> The felt lines describe a typical learner, not you. Only your guesses can show how you actually feel. Statisticians argue that regression to the mean plus the better-than-average effect explain most of the original result (Nuhfer and colleagues; Gignac and Zajenkowski 2020). That is why the model needs nothing more exotic than noise and a prior.</p>
+  <p class="small">Sources: <a href="https://pubmed.ncbi.nlm.nih.gov/10626367/" target="_blank" rel="noopener">Kruger and Dunning (1999)</a>; <a href="https://cocosci.princeton.edu/papers/DK_NHB_Final.pdf" target="_blank" rel="noopener">Jansen, Rafferty and Griffiths (2021)</a>.</p></div>
+  <div class="tw"><table class="dkt"><thead><tr><th>Attempted</th><th>Measured</th><th>Felt, graded</th><th>Felt, self-judged</th><th>Internet</th></tr></thead><tbody>${tab}</tbody></table></div></details></div>`}
+function dkHover(ev){const svg=ev.target.closest(".dkc");if(!svg||!DKM)return;const wrap=svg.parentNode,tip=wrap.querySelector(".dktip"),hov=svg.querySelector(".hov"),hit=svg.querySelector(".hit");
+  if(ev.type==="pointerleave"){tip.hidden=true;hov.setAttribute("hidden","");return}
+  const r=svg.getBoundingClientRect(),vb=760/r.width,px=(ev.clientX-r.left)*vb,L=+hit.dataset.l,w=+hit.dataset.w,x=Math.min(1,Math.max(0,(px-L)/w)),a=DKM.acc;
+  const ln=hov.firstChild;ln.setAttribute("x1",L+x*w);ln.setAttribute("x2",L+x*w);hov.removeAttribute("hidden");
+  tip.innerHTML=`<b>${pct(x)} attempted</b><span><i class="k s-act"></i>Measured ${pct(dkS(x,a))}</span><span><i class="k s-fb"></i>Felt, graded ${pct(dkFelt(x,a,true))}</span><span><i class="k s-nofb"></i>Felt, self-judged ${pct(dkFelt(x,a,false))}</span>`;
+  tip.hidden=false;tip.style.left=Math.min(r.width-190,Math.max(0,(L+x*w)/vb+12))+"px"}
 
 /* ================= career atlas, lore, drift, re-entry, dive mode ================= */
 const DX=window.DEX||{atlas:{paths:[],domains:[]},lore:[],drift:{history:[],papers:[],proofs:[]}};
@@ -900,6 +949,7 @@ document.addEventListener("click",ev=>{
   else if(a==="lookreset"){S.settings.look={};save();LK.apply({});render(true);toast("Back to the original look.")}
   else if(a==="reload")location.reload();
   else if(a==="rampoff"){S.rampOff=b.dataset.k;save();render(true)}
+  else if(a==="dkguess"){const v=+document.getElementById("dkg").value/100;(S.dkg||(S.dkg=[])).push([Date.now(),v,DKM.x,DKM.m]);if(S.dkg.length>60)S.dkg.shift();save();render(true)}
   else if(a==="future"){const ps=DX.atlas.paths,cur=route[1];let q;do{q=ps[Math.floor(Math.random()*ps.length)]}while(ps.length>1&&q.id===cur);location.hash="#/atlas/"+q.id}
   else if(a==="drift"){const all=driftItems();let n;do{n=all[Math.floor(Math.random()*all.length)]}while(all.length>1&&n===driftPick);driftPick=n;render(true);const el=document.getElementById("d-"+n);if(el)el.scrollIntoView({block:"center"})}
   else if(a==="dive")setDive(!dive());
@@ -916,8 +966,10 @@ document.addEventListener("change",ev=>{
   else if(a==="ghuser"){pf().user=b.value.trim();save();render(true)}
   else if(a==="ghlabs"){pf().labs=b.value.trim();save();render(true)}
 });
+document.addEventListener("pointermove",ev=>{const h=ev.target.closest&&ev.target.closest(".dkc .hit");if(h)dkHover(ev);else{const t=document.querySelector(".dktip:not([hidden])");if(t)dkHover({type:"pointerleave",target:t.parentNode.querySelector(".hit")})}},{passive:true});
 document.addEventListener("input",ev=>{
   const t=ev.target;
+  if(t.dataset&&t.dataset.dkg!=null){const o=$("#dkgo");if(o)o.textContent=t.value+"%";return}
   if(t.dataset&&t.dataset.look){const k=t.dataset.look;if(k==="size"){setLook(k,+t.value===19?"":+t.value);const z=$("#lksz");if(z)z.textContent=t.value+"px"}else if(t.type==="color")setLook(k,t.value);return}
   if(t.id==="code"){S.code[t.dataset.id]=t.value;save()}
   else if(t.dataset&&t.dataset.act==="draft"){const id=t.dataset.id;const rv=route[0]==="review";const r=rv?(RV[id]||(RV[id]={})):(S.ex[id]||(S.ex[id]={}));r.draft=t.value;if(!rv)save()}

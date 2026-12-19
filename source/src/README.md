@@ -24,6 +24,10 @@ Every capstone must be pushed to its own public GitHub repository before it can 
 - **Re-entry**: after five or more days away, the dive map offers a short warm-up on what you last worked on, or lets you skip straight in.
 - **Dive mode** (experimental, in Settings or on any module page) hides everything except the work. Press Esc to surface.
 
+## The Dunning–Kruger curve
+
+The Logbook plots an honest version of the curve. Your measured skill is a Bayesian estimate from your own answers: each module has a Beta posterior, and retries count as misses. Two modelled lines show how a typical learner would *feel* at each point on the path, following the rational model of Jansen, Rafferty and Griffiths (2021): once marking your own work, and once with graded answers. The popular "Mount Stupid" shape is drawn faintly for contrast, because it isn't in the data. You can place optional guesses and see the probability that each one overestimates you.
+
 ## Make it yours, and how it stays fast
 
 - **Settings, Make it yours**: seven themes (Deep End, Bioluminescence, Kelp forest, Batcave, Hydrothermal vent, Ice shelf, Neon abyss), your own glow and lure colours, fonts for headings, reading and code, reading size, line length and calmer motion. Choices live in this browser and apply before the first paint, so there is no flash of the old look.
