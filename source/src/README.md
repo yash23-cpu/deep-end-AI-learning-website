@@ -18,11 +18,16 @@ Every capstone must be pushed to its own public GitHub repository before it can 
 
 ## Career atlas, Drift and the quieter features
 
-- **Career atlas** charts eight paths at the crossings of AI with quantitative finance, investment management, crypto and DeFi, economics research and company building, plus the core AI roles. Each path lists rough pay ranges with sources, a typical week, the lifestyle, the courses on its route (its star brightens as you clear them), reading beyond the curriculum and portfolio projects. The founder path adds startup theses, each with its cheapest killing experiment. Module pages show which paths they count toward.
+- **Career atlas** charts eight paths at the crossings of AI with quantitative finance, investment management, crypto and DeFi, economics research and company building, plus the core AI roles. Each path lists rough pay ranges with sources, a typical week, the lifestyle, the courses on its route (its star brightens as you clear them), reading beyond the curriculum and portfolio projects. Each also has a vision scene, the cities it tends to live in, four meters (freedom, upside, stability, intensity), an illustrative Year 1, 5 and 10 arc, and what the life gives you. The founder path adds startup theses, each with its cheapest killing experiment. Module pages show which paths they count toward.
 - **Drift** is a corner with no tracking: beautiful proofs, odd papers and a short history of the field.
 - **Lore**: each zone on the dive map opens with a short true story from the history behind it.
 - **Re-entry**: after five or more days away, the dive map offers a short warm-up on what you last worked on, or lets you skip straight in.
 - **Dive mode** (experimental, in Settings or on any module page) hides everything except the work. Press Esc to surface.
+
+## Make it yours, and how it stays fast
+
+- **Settings, Make it yours**: seven themes (Deep End, Bioluminescence, Kelp forest, Batcave, Hydrothermal vent, Ice shelf, Neon abyss), your own glow and lure colours, fonts for headings, reading and code, reading size, line length and calmer motion. Choices live in this browser and apply before the first paint, so there is no flash of the old look.
+- **Speed**: the page is a small shell; the app, course content, maths renderer and fonts are separate cached files that load in parallel, and fonts load only when used. A service worker keeps everything offline after the first visit and tells you when an update is ready. Python for labs starts warming up as soon as you open a lab tab.
 
 ## Clearing rules
 

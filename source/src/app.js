@@ -11,7 +11,7 @@ const fmtM=m=>Math.round(m).toLocaleString("en-US")+" m";
 const pct=x=>Math.round(x*100)+"%";
 const plural=(n,w,p)=>n+" "+(n===1?w:(p||w+"s"));
 const I={
- check:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#6FF3DE"/><path d="M5 9.2l2.6 2.6L13 6.4" fill="none" stroke="#032" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ check:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" style="fill:var(--lum)"/><path d="M5 9.2l2.6 2.6L13 6.4" fill="none" stroke="#032" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  open:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/></svg>',
  lock:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
  chev:'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
@@ -37,7 +37,7 @@ function hl(code,lang){
     if(m[1])out+=`<span style="color:#6f8c99;font-style:italic">${esc(m[1])}</span>`;
     else if(m[2])out+=`<span style="color:#ffcf8a">${esc(m[2])}</span>`;
     else if(m[3])out+=`<span style="color:#b7a6ff">${esc(m[3])}</span>`;
-    else if(PYKW.has(m[4]))out+=`<span style="color:#6FF3DE">${m[4]}</span>`;
+    else if(PYKW.has(m[4]))out+=`<span style="color:var(--lum)">${m[4]}</span>`;
     else out+=esc(m[4]);
     i=re.lastIndex}
   return out+esc(code.slice(i));
@@ -49,8 +49,10 @@ function inl(s){
   s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+|#[^)\s]*)\)/g,(m,t,u)=>`<a href="${u}"${u[0]==="#"?"":' target="_blank" rel="noopener"'}>${t}</a>`);
   return s;
 }
+const MDC=new Map();
 function md(src){
-  if(!src)return"";
+  if(!src)return"";const key=String(src),hit=MDC.get(key);if(hit!==undefined)return hit;const out=md0(key);if(MDC.size>600)MDC.clear();MDC.set(key,out);return out}
+function md0(src){
   src=String(src).replace(/\\`/g,"`").replace(/\r/g,"");
   const ph=[];const P=h=>{ph.push(h);return"\u0000"+(ph.length-1)+"\u0000"};
   src=src.replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>"\n"+P(`<pre><code>${hl(c.replace(/\n$/,""),l)}</code></pre>`)+"\n");
@@ -307,6 +309,7 @@ function moduleView(m,tab){
     if(ml)h+=lockNote(`Clear module ${m.idx} first. In strict mode modules open in order.`);
     else h+=probSet(m.ex,`m:${m.id}`,"Problem set");
   }else if(tab==="lab"){
+    warmLab(m);
     if(ml)h+=lockNote(`Clear module ${m.idx} first. In strict mode modules open in order.`);
     else h+=labView(m);
   }
@@ -342,7 +345,7 @@ function projectView(c){
   const Z=ZONES[c.zone-1],P=c.project,ps=S.proj[c.id]||{rubric:{}},fl=finalLocked(c);
   const all=P.rubric.every((x,i)=>ps.rubric&&ps.rubric[i]);
   let h=`<section class="band" style="--zc:${Z.c}"><div class="wrap">${crumbs([["Dive map","#/"],[c.code+" "+c.title,"#/c/"+c.id],["Capstone"]])}<div class="ph"><h1>${esc(P.title)}</h1></div></div></section><div class="wrap mgrid"><div><article class="prose">${md(P.brief)}</article>${shipPanel(c)}</div>
-  <aside class="clear"><h3>Rubric</h3><p class="small mute" style="margin-top:0">Tick a line only when your work meets it. Nobody checks but you.</p><ul>${P.rubric.map((r,i)=>`<li class="${ps.rubric&&ps.rubric[i]?"ok":""}"><input type="checkbox" style="width:20px;height:20px;accent-color:#6FF3DE;flex:none" data-act="rub" data-id="${c.id}" data-i="${i}" ${ps.rubric&&ps.rubric[i]?"checked":""} ${fl?"disabled":""} aria-label="${esc(r)}"><span>${esc(r)}</span></li>`).join("")}</ul>
+  <aside class="clear"><h3>Rubric</h3><p class="small mute" style="margin-top:0">Tick a line only when your work meets it. Nobody checks but you.</p><ul>${P.rubric.map((r,i)=>`<li class="${ps.rubric&&ps.rubric[i]?"ok":""}"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--lum);flex:none" data-act="rub" data-id="${c.id}" data-i="${i}" ${ps.rubric&&ps.rubric[i]?"checked":""} ${fl?"disabled":""} aria-label="${esc(r)}"><span>${esc(r)}</span></li>`).join("")}</ul>
   <ul style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px"><li class="${GH(ps.link)?"ok":""}">${GH(ps.link)?I.check:I.open}<span>${GH(ps.link)?`<a href="${esc(ps.link.trim())}" target="_blank" rel="noopener">Public repository linked</a>`:"Link a public GitHub repository (below the brief)"}</span></li></ul>
   ${ps.done?`<p style="margin:14px 0 0">${I.check} Capstone complete.</p><button class="btn sm quiet" data-act="pundo" data-id="${c.id}">Mark as not complete</button>`:`<button class="btn go" data-act="pdone" data-id="${c.id}" ${all&&!fl&&GH(ps.link)?"":"disabled"}>Mark the capstone complete</button>${fl?'<p class="small mute">Unlocks when every module is cleared.</p>':""}`}</aside></div>`;
   return h;
@@ -529,7 +532,8 @@ function heat(){const t=dayNum();const start=t-7*26-((new Date().getDay()));let 
   return h+`</div><p class="small mute">Each square is a day. Brighter means more problems, labs and readings cleared.</p>`}
 function settingsView(){
   return `<section class="band" style="--zc:var(--z3)"><div class="wrap"><div class="ph"><h1>Settings</h1></div></div></section><div class="wrap form" style="padding-top:20px;padding-bottom:80px">
-  <label class="switch"><input type="checkbox" data-act="strict" ${strict()?"checked":""}><span><b>Strict mode</b><br><span class="mute">Courses open only after their prerequisites are cleared, modules open in order, and finals open only after every module is cleared. Turn it off to roam freely; your depth still only counts cleared work.</span></span></label>
+  ${lookPanel()}
+  <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:24px"></div><label class="switch"><input type="checkbox" data-act="strict" ${strict()?"checked":""}><span><b>Strict mode</b><br><span class="mute">Courses open only after their prerequisites are cleared, modules open in order, and finals open only after every module is cleared. Turn it off to roam freely; your depth still only counts cleared work.</span></span></label>
   <label class="switch"><input type="checkbox" data-act="divemode" ${dive()?"checked":""}><span><b>Dive mode</b> <span class="tag t-opt">Experimental</span><br><span class="mute">Hides the navigation, sidebars and everything else except the work in front of you, and dims the water. Press Esc, or the Surface button, to come back up. You can also switch it on from any module.</span></span></label>
   <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:8px"><h2 style="font-size:24px">Optional AI tutor</h2><p class="mute">Deep End is complete without it. With a free Gemini key, a tutor drawer opens on any page and can critique your written proofs. Treat everything it says as a claim to verify.</p>
   <ol class="mute"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and create an API key.</li><li>Paste it below. It is stored only in this browser and sent only to Google.</li></ol>
@@ -546,22 +550,38 @@ function pathReady(p){let u=0,d=0;for(const id of p.courses){const cs=CS[id];if(
 const pathsFor=cid=>DX.atlas.paths.filter(p=>p.courses.includes(cid));
 const cpill=id=>CB[id]?`<a class="pill ${CS[id].cleared?"ok":""}" href="#/c/${id}">${esc(CB[id].code+" "+CB[id].title)}</a>`:"";
 function towards(c){const ps=pathsFor(c.id);if(!ps.length)return"";return `<div class="toward"><h3>Counts toward</h3><div class="pills">${ps.map(p=>`<a class="pill" href="#/atlas/${p.id}">${esc(p.n)}</a>`).join("")}</div></div>`}
+const MET=["Freedom","Upside","Stability","Intensity"];
+const hv=p=>`--h0:${p.hue[0]};--h1:${p.hue[1]}`;
+const firstLine=t=>(t.match(/^.{24,}?[.!?](?=\s+[A-Z\u201c"]|$)/)||[t])[0];
+let SKY=null;
+function skyStars(){if(SKY)return SKY;let x=20251219,s="",tw="";const r=()=>(x=(x*1103515245+12345)%2147483648)/2147483648;
+  for(let i=0;i<150;i++){const cx=(r()*1000).toFixed(1),cy=(r()*600).toFixed(1),rr=(r()<.9?.5+r()*.8:1.3+r()*.9).toFixed(2),o=(.25+r()*.6).toFixed(2);
+    if(i%12===0)tw+=`<circle cx="${cx}" cy="${cy}" r="${(+rr+.4).toFixed(2)}" style="animation-delay:-${(r()*6).toFixed(1)}s"/>`;else s+=`<circle cx="${cx}" cy="${cy}" r="${rr}" opacity="${o}"/>`}
+  return SKY=`<g class="sky">${s}</g><g class="sky tw">${tw}</g>`}
 function atlasChart(sel){const A=DX.atlas,D={};A.domains.forEach(d=>D[d.id]=d);const core=D.core;
-  let s=`<svg class="chart ${sel?"small":""}" viewBox="0 0 1000 600" role="group" aria-label="Chart of career paths">`;
-  for(const r of [90,180,270,360])s+=`<circle cx="${core.x}" cy="${core.y}" r="${r}" class="ring"/>`;
-  for(let k=0;k<16;k++){const a=k*Math.PI/8;s+=`<line class="rhumb" x1="${core.x}" y1="${core.y}" x2="${core.x+Math.cos(a)*520}" y2="${core.y+Math.sin(a)*520}"/>`}
-  for(const p of A.paths)for(const d of p.dom.concat(p.dom.includes("core")?[]:["core"])){const t=D[d];s+=`<line class="route ${sel===p.id?"on":""} ${p.id==="founder"&&d!=="company"&&d!=="core"?"dash":""}" x1="${p.x}" y1="${p.y}" x2="${t.x}" y2="${t.y}"/>`}
+  let s=`<svg class="chart ${sel?"small":""}" viewBox="0 0 1000 600" role="group" aria-label="Night sky of career paths"><defs>`;
+  for(const p of A.paths)s+=`<radialGradient id="neb-${p.id}"><stop offset="0" stop-color="${p.hue[0]}" stop-opacity=".55"/><stop offset=".45" stop-color="${p.hue[1]}" stop-opacity=".18"/><stop offset="1" stop-color="${p.hue[1]}" stop-opacity="0"/></radialGradient><radialGradient id="st-${p.id}"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${p.hue[0]}"/><stop offset="1" stop-color="${p.hue[1]}"/></radialGradient>`;
+  s+=`<radialGradient id="neb-core"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+  for(const p of A.paths)s+=`<circle class="neb ${sel&&sel!==p.id?"dim":""}" cx="${p.x}" cy="${p.y}" r="${sel===p.id?190:130}" fill="url(#neb-${p.id})"/>`;
+  s+=`<circle cx="${core.x}" cy="${core.y}" r="120" fill="url(#neb-core)"/>`+skyStars();
+  for(const r of [120,240,360])s+=`<circle cx="${core.x}" cy="${core.y}" r="${r}" class="ring"/>`;
+  for(const p of A.paths){s+=`<g class="routes ${sel===p.id?"on":""} ${sel&&sel!==p.id?"dim":""}" style="${hv(p)}">`;for(const d of p.dom.concat(p.dom.includes("core")?[]:["core"])){const t=D[d];s+=`<line class="${p.id==="founder"&&d!=="company"&&d!=="core"?"dash":""}" x1="${p.x}" y1="${p.y}" x2="${t.x}" y2="${t.y}"/>`}s+=`</g>`}
   for(const d of A.domains){if(d.id==="core")continue;s+=`<g class="port"><circle cx="${d.x}" cy="${d.y}" r="30"/><text x="${d.x}" y="${d.y+5}" text-anchor="middle">${esc(d.n)}</text></g>`}
-  s+=`<g class="port core"><circle cx="${core.x}" cy="${core.y}" r="40"/><text x="${core.x}" y="${core.y+6}" text-anchor="middle">AI</text></g>`;
-  for(const p of A.paths){const f=pathReady(p),r=7+f*9,left=p.x<core.x;
-    s+=`<a href="#/atlas/${p.id}" class="star ${sel===p.id?"on":""}" aria-label="${esc(p.n)}, ${pct(f)} of its route cleared"><circle class="halo" cx="${p.x}" cy="${p.y}" r="${r+12}"/><circle class="dot" cx="${p.x}" cy="${p.y}" r="${r}"/><text x="${p.x+(left?-r-10:r+10)}" y="${p.y+5}" text-anchor="${left?"end":"start"}">${esc(p.n)}</text></a>`}
+  s+=`<g class="port core"><circle cx="${core.x}" cy="${core.y}" r="40"/><text x="${core.x}" y="${core.y+7}" text-anchor="middle">AI</text></g>`;
+  for(const p of A.paths){const f=pathReady(p),r=8+f*9,left=p.x<core.x;
+    s+=`<a href="#/atlas/${p.id}" class="star ${sel===p.id?"on":""} ${sel&&sel!==p.id?"dim":""}" style="${hv(p)}" aria-label="${esc(p.n)}, ${pct(f)} of its route cleared"><circle class="halo" cx="${p.x}" cy="${p.y}" r="${r+14}"/><circle class="dot" cx="${p.x}" cy="${p.y}" r="${r}" fill="url(#st-${p.id})"/><text x="${p.x+(left?-r-12:r+12)}" y="${p.y+6}" text-anchor="${left?"end":"start"}">${esc(p.n)}</text></a>`}
   return s+`</svg>`}
+const pips=(n,lbl)=>`<span class="pips" role="img" aria-label="${lbl}: ${n} of 5">${[1,2,3,4,5].map(k=>`<i class="${k<=n?"on":""}"></i>`).join("")}</span>`;
+const meters=(p,cls)=>`<dl class="meters ${cls||""}">${p.meters.map((n,i)=>`<div><dt>${MET[i]}</dt><dd>${pips(n,MET[i])}</dd></div>`).join("")}</dl>`;
 function atlasView(id){const A=DX.atlas,p=AP[id];
-  let h=`<section class="band atlasband" style="--zc:var(--z5)"><div class="wrap">${p?crumbs([["Career atlas","#/atlas"],[p.n]]):""}<div class="ph"><h1>${p?esc(p.n):"Career atlas"}</h1><p class="sub">${p?esc(p.tag):"Not a ladder. A chart of where this curriculum can take you, at the crossings between AI and the worlds you care about: markets, crypto, economics and building companies. Each star brightens as you clear the courses on its route."}</p></div></div></section>`;
-  h+=`<div class="wrap atlas">${atlasChart(id)}`;
-  if(!p){h+=`<ul class="pcards">${A.paths.map(q=>{const f=pathReady(q);return `<li><a href="#/atlas/${q.id}"><span class="tagl">${esc(q.tag)}</span><h3>${esc(q.n)}</h3><p>${esc(q.pitch)}</p><span class="meter"><i style="width:${f*100}%"></i></span><span class="small mute">${pct(f)} of its route cleared</span></a></li>`}).join("")}</ul>`;
-    return h+`<p class="small mute fine">Pay figures are rough ranges from posted salaries and self-reported data, gathered in ${esc(A.updated)}. Each path lists its sources. Markets move; treat them as orientation, not promises.</p></div>`}
+  if(!p){const sky=A.paths.map((q,i)=>`radial-gradient(40% 70% at ${8+i*12}% ${i%2?85:10}%,color-mix(in srgb,${q.hue[i%2]} 34%,transparent),transparent 70%)`).join(",");
+    let h=`<section class="band aurora" style="--zc:var(--z5);background:${sky},var(--z5)"><div class="wrap"><div class="ph"><h1 class="dream">Where the deep takes you</h1><p class="sub">Eight lives this curriculum opens onto, each drawn from real roles, real pay and real weeks. Step into one and look around. The stars brighten as you clear the courses on their routes.</p><div class="row" style="margin-top:22px"><button class="btn go" data-act="future">Show me a future</button></div></div></div></section>`;
+    h+=`<div class="wrap atlas">${atlasChart()}<h2 class="fhead">Postcards from your futures</h2><ul class="futures">${A.paths.map(q=>{const f=pathReady(q);return `<li style="${hv(q)}"><a href="#/atlas/${q.id}"><span class="fsky"><span class="fplace">${esc(q.place)}</span></span><span class="fbody"><h3>${esc(q.n)}</h3><q>${esc(firstLine(q.vision))}</q>${meters(q,"mini")}<span class="fprog"><span class="meter"><i style="width:${f*100}%"></i></span><span>${pct(f)} of its route cleared</span></span></span></a></li>`}).join("")}</ul>`;
+    return h+`<p class="small mute fine">Pay figures are rough ranges from posted salaries and self-reported data, gathered in ${esc(A.updated)}. Each path lists its sources. The scenes and arcs are illustrations of how things go when they go well; markets move, so treat all of it as orientation, not promise.</p></div>`}
   const f=pathReady(p);
+  let h=`<section class="band vista" style="--zc:var(--z5);${hv(p)}"><div class="wrap">${crumbs([["Career atlas","#/atlas"],[p.n]])}<div class="vgrid"><div><p class="vplace">${esc(p.place)}</p><h1 class="dream">${esc(p.n)}</h1><p class="vtag">${esc(p.tag)}</p>${meters(p)}</div><blockquote class="vision"><p>${esc(p.vision)}</p></blockquote></div></div></section>`;
+  h+=`<div class="wrap atlas" style="${hv(p)}"><section class="arc"><h2>Your arc</h2><p class="mute small">Illustrative, if it goes well. Not a promise.</p><ol>${p.arc.map(([y,t,pay,life])=>`<li><span class="yr">${esc(y)}</span><h3>${esc(t)}</h3><p class="apay">${esc(pay)}</p><p>${esc(life)}</p></li>`).join("")}</ol></section>
+  <ul class="perks" aria-label="What this life gives you">${p.perks.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
   h+=`<div class="dossier"><div class="dmain"><p class="pitch">${esc(p.pitch)}</p>
   <section><h2>The money</h2><table class="pay"><tbody>${p.pay.map(([a,b])=>`<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join("")}</tbody></table><p>${esc(p.money)}</p>${p.src&&p.src.length?`<p class="small mute">Sources: ${p.src.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("; ")}. Gathered ${esc(A.updated)}; treat as rough ranges.</p>`:""}</section>
   <section><h2>A week in the life</h2><ol class="week">${p.week.map(([d,t])=>`<li><b>${esc(d)}</b><span>${esc(t)}</span></li>`).join("")}</ol></section>
@@ -569,8 +589,8 @@ function atlasView(id){const A=DX.atlas,p=AP[id];
   ${p.theses?`<section><h2>Startup theses</h2><p class="mute">Hard problems this curriculum equips you to attack. Each comes with the cheapest experiment that could kill it, which is the right first step for any idea.</p><div class="theses">${p.theses.map(t=>`<article class="thesis"><h3>${esc(t.n)}</h3><p>${esc(t.p)}</p><dl><dt>Why now</dt><dd>${esc(t.why)}</dd><dt>Your edge</dt><dd class="pills">${t.edge.map(cpill).join("")}</dd><dt>First test</dt><dd>${esc(t.test)}</dd><dt>Main risk</dt><dd>${esc(t.risk)}</dd></dl></article>`).join("")}</div></section>`:""}
   <section><h2>Build for your portfolio</h2><ul class="blist">${p.build.map(b=>`<li>${esc(b)}</li>`).join("")}</ul><p class="small mute">Ship these like capstones: a public repository, linked from your <a href="#/portfolio">Portfolio</a>.</p></section>
   <section><h2>Beyond Deep End</h2><p class="mute">What this path needs that the curriculum does not teach.</p><ul class="blist">${p.beyond.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></section></div>
-  <aside class="aside"><div><h3>Your route</h3><div class="meter" style="margin:6px 0"><i style="width:${f*100}%"></i></div><p class="small mute" style="margin-top:0">${pct(f)} of the courses on this route cleared</p><div class="pills">${p.courses.map(cpill).join("")}</div></div>
-  <div><h3>Other routes</h3><ul>${DX.atlas.paths.filter(q=>q!==p).map(q=>`<li><a href="#/atlas/${q.id}">${esc(q.n)}</a></li>`).join("")}</ul></div></aside></div>`;
+  <aside class="aside"><div>${atlasChart(p.id)}</div><div><h3>Your route</h3><div class="meter" style="margin:6px 0"><i style="width:${f*100}%"></i></div><p class="small mute" style="margin-top:0">${pct(f)} of the courses on this route cleared</p><div class="pills">${p.courses.map(cpill).join("")}</div></div>
+  <div><h3>Other lives</h3><ul class="olives">${DX.atlas.paths.filter(q=>q!==p).map(q=>`<li style="${hv(q)}"><a href="#/atlas/${q.id}">${esc(q.n)}</a></li>`).join("")}</ul><button class="btn sm" data-act="future" style="margin-top:12px">Show me another future</button></div></aside></div>`;
   return h+`</div>`}
 let driftPick=null;
 function driftItems(){const D=DX.drift;return D.proofs.map((x,i)=>"p"+i).concat(D.papers.map((x,i)=>"o"+i),D.history.map((x,i)=>"h"+i))}
@@ -589,6 +609,29 @@ function rampPanel(){const k=lastActive();if(!k||S.rampOff===k)return"";const g=
   return `<div class="ramp"><p class="lbl">Welcome back</p><h2>The water's just as you left it.</h2><p>Your last dive was ${plural(g,"day")} ago${lm?`, in <a href="#/m/${lm.id}/brief">${esc(lm.title)}</a>`:""}. ${w?`A ${w}-problem warm-up on what you last worked on brings it back. Nothing is scored.`:"Pick up wherever you like."}</p><div class="row">${w?`<a class="btn go" href="#/review/warm">Warm up</a>`:""}<button class="btn" data-act="rampoff" data-k="${k}">${w?"Skip, dive straight in":"Got it"}</button></div></div>`}
 const dive=()=>!!S.settings.dive;
 function setDive(on){S.settings.dive=on;save();document.body.classList.toggle("dive",on);toast(on?"Dive mode on. Press Esc or Surface to come back up.":"Dive mode off.")}
+
+
+/* ---------- personalisation ---------- */
+const LK=window.DELOOK||{themes:{deep:["Deep End","",{}]},fonts:{},apply(){}};
+const look=()=>S.settings.look||(S.settings.look={});
+function setLook(k,v){const L=look();if(v===""||v==null)delete L[k];else L[k]=v;if(k==="theme"){delete L.lum;delete L.lure}save();LK.apply(L)}
+function lookPanel(){const L=look(),th=L.theme||"deep",cs=getComputedStyle(document.documentElement),cur=k=>cs.getPropertyValue(k).trim();
+  const sel=(k,label,opts,def)=>`<label>${label}<select data-look="${k}">${opts.map(([v,t])=>`<option value="${v}" ${(L[k]||def)===v?"selected":""}>${t}</option>`).join("")}</select></label>`;
+  return `<div class="lookset"><h2 style="font-size:24px">Make it yours</h2><p class="mute" style="max-width:62ch">Your cave, your colours. Everything here changes instantly, stays in this browser, and costs nothing in speed: themes only swap colours, and the font choices use fonts that are already loaded or built into your device.</p>
+  <div class="looks" role="group" aria-label="Themes">${Object.entries(LK.themes).map(([id,[n,d,v]])=>{const g=k=>v[k]||({"--z1":"#1A6A80","--z3":"#0F2C4F","--z5":"#05091A","--lum":"#6FF3DE","--lure":"#FFB547"})[k];
+    return `<button class="look" data-act="look" data-v="${id}" aria-pressed="${th===id}"><span class="sw"><i style="background:${g("--z1")}"></i><i style="background:${g("--z3")}"></i><i style="background:${g("--z5")}"></i><i style="background:${g("--lum")}"></i><i style="background:${g("--lure")}"></i></span><b>${esc(n)}</b><span>${esc(d)}</span></button>`}).join("")}</div>
+  <div class="lkrow">
+   <label>Glow colour<span class="clr"><input type="color" data-look="lum" value="${esc(L.lum||cur("--lum")||"#6FF3DE")}" aria-label="Glow colour"><span class="small mute">links, ticks, highlights</span></span></label>
+   <label>Lure colour<span class="clr"><input type="color" data-look="lure" value="${esc(L.lure||cur("--lure")||"#FFB547")}" aria-label="Lure colour"><span class="small mute">main buttons, your marker</span></span></label>
+   ${sel("head","Interface and headings",[["grotesque","Bricolage Grotesque"],["serif","Source Serif"],["mono","JetBrains Mono"],["system","Your system font"],["georgia","Georgia"]],"grotesque")}
+   ${sel("body","Reading text",[["serif","Source Serif"],["grotesque","Bricolage Grotesque"],["system","Your system font"],["georgia","Georgia"],["mono","JetBrains Mono"]],"serif")}
+   ${sel("code","Code",[["mono","JetBrains Mono"],["sysmono","Your system monospace"]],"mono")}
+   <label>Reading size: <span id="lksz">${L.size||19}px</span><input type="range" min="16" max="24" step="1" data-look="size" value="${L.size||19}"></label>
+   ${sel("width","Line length",[["normal","Comfortable"],["wide","Wide"]],"normal")}
+   ${sel("motion","Motion",[["full","Full"],["calm","Calm: no animation"]],"full")}
+  </div>
+  <div class="lkprev"><h3>Preview: the edge of stability</h3><div class="prose"><p>Gradient descent diverges on a quadratic once <span style="white-space:nowrap">${KX("\\eta > 2/\\lambda_{\\max}")},</span> yet networks train happily at the edge. <a href="#/atlas">A link</a>, <code>a_code(span)</code> and a button:</p></div><button class="btn go sm" type="button">Start the descent</button> <button class="btn lum sm" type="button">Take me somewhere</button></div>
+  <button class="btn sm" data-act="lookreset">Reset to the original look</button></div>`}
 
 /* ================= render + router ================= */
 function render(keep){
@@ -658,11 +701,16 @@ document.addEventListener("click",ev=>{
   else if(a==="tchip")tSend(TCH[+b.dataset.i][1]);
   else if(a==="critique"){const e=EX[id];const ta=document.querySelector(`textarea[data-id="${id}"]`);const att=ta?ta.value.trim():"";if(!att){toast("Write an attempt first.");return}openTutor();tSend(`Critique my attempt at this problem rigorously. Point out every gap or error, but do NOT give me the full solution.\n\nProblem:\n${e.q}\n\nMy attempt:\n${att}\n\n(For your reference only, the model solution is:\n${e.sol})`)}
   else if(a==="toastx")$("#toast").hidden=true;
+  else if(a==="look"){setLook("theme",b.dataset.v==="deep"?"":b.dataset.v);render(true)}
+  else if(a==="lookreset"){S.settings.look={};save();LK.apply({});render(true);toast("Back to the original look.")}
+  else if(a==="reload")location.reload();
   else if(a==="rampoff"){S.rampOff=b.dataset.k;save();render(true)}
+  else if(a==="future"){const ps=DX.atlas.paths,cur=route[1];let q;do{q=ps[Math.floor(Math.random()*ps.length)]}while(ps.length>1&&q.id===cur);location.hash="#/atlas/"+q.id}
   else if(a==="drift"){const all=driftItems();let n;do{n=all[Math.floor(Math.random()*all.length)]}while(all.length>1&&n===driftPick);driftPick=n;render(true);const el=document.getElementById("d-"+n);if(el)el.scrollIntoView({block:"center"})}
   else if(a==="dive")setDive(!dive());
 });
 document.addEventListener("change",ev=>{
+  const lk=ev.target.dataset&&ev.target.dataset.look;if(lk&&ev.target.tagName==="SELECT"){const v=ev.target.value;setLook(lk,["grotesque","serif","mono","normal","full"].includes(v)&&v===({head:"grotesque",body:"serif",code:"mono",width:"normal",motion:"full"})[lk]?"":v);return}
   const b=ev.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==="read"){const s=ms(id);s.read=s.read||{};s.read[+b.dataset.i]=b.checked;if(b.checked)bump();else save();render(true)}
   else if(a==="rub"){const p=S.proj[id]||(S.proj[id]={rubric:{}});p.rubric=p.rubric||{};p.rubric[+b.dataset.i]=b.checked;save();render(true)}
@@ -675,6 +723,7 @@ document.addEventListener("change",ev=>{
 });
 document.addEventListener("input",ev=>{
   const t=ev.target;
+  if(t.dataset&&t.dataset.look){const k=t.dataset.look;if(k==="size"){setLook(k,+t.value===19?"":+t.value);const z=$("#lksz");if(z)z.textContent=t.value+"px"}else if(t.type==="color")setLook(k,t.value);return}
   if(t.id==="code"){S.code[t.dataset.id]=t.value;save()}
   else if(t.dataset&&t.dataset.act==="draft"){const id=t.dataset.id;const rv=route[0]==="review";const r=rv?(RV[id]||(RV[id]={})):(S.ex[id]||(S.ex[id]={}));r.draft=t.value;if(!rv)save()}
 });
@@ -699,18 +748,19 @@ let toastT=0;function toast(t){const e=$("#toast");$("#toastT").textContent=t;e.
 
 /* ================= Python labs (Pyodide in a worker) ================= */
 const PYO=window.DE_PYO||"https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
-const WSRC=`importScripts("${PYO}pyodide.js");let py=null;
+const WSRC=`importScripts("${PYO}pyodide.js");let py=null,boot=null;
 self.onmessage=async e=>{const d=e.data;
  try{
-  if(!py){postMessage({k:"status",s:"Downloading Python (about 10 MB, first run only)…"});py=await loadPyodide({indexURL:"${PYO}"})}
-  if(d.pkgs&&d.pkgs.length){postMessage({k:"status",s:"Loading "+d.pkgs.join(", ")+"…"});await py.loadPackage(d.pkgs)}
+  if(!py){if(!d.warm)postMessage({k:"status",s:boot?"Starting Python…":"Downloading Python (about 10 MB, first run only)…"});boot=boot||loadPyodide({indexURL:"${PYO}"});py=await boot}
+  if(d.pkgs&&d.pkgs.length){if(!d.warm)postMessage({k:"status",s:"Loading "+d.pkgs.join(", ")+"…"});await py.loadPackage(d.pkgs)}
+  if(d.warm)return;
   py.setStdout({batched:s=>postMessage({k:"out",s})});py.setStderr({batched:s=>postMessage({k:"err",s})});
   const ns=py.globals.get("dict")();ns.set("__src__",d.code);ns.set("__name__","__main__");
   postMessage({k:"status",s:"Running your code…",go:1});
   try{await py.runPythonAsync(d.code,{globals:ns})}catch(err){postMessage({k:"error",w:"code",s:String(err.message||err)});return}
   if(d.tests){postMessage({k:"status",s:"Running the tests…"});try{await py.runPythonAsync(d.tests,{globals:ns})}catch(err){postMessage({k:"error",w:"tests",s:String(err.message||err)});return}postMessage({k:"pass"})}
   else postMessage({k:"done"});
- }catch(err){postMessage({k:"error",w:"load",s:String(err.message||err)})}};`;
+ }catch(err){if(!py)boot=null;if(!d.warm)postMessage({k:"error",w:"load",s:String(err.message||err)})}};`;
 let W=null,wTimer=0,wBusy=false;
 function worker(){if(!W){W=new Worker(URL.createObjectURL(new Blob([WSRC],{type:"text/javascript"})))}return W}
 function tidyTrace(s){const L=s.trim().split("\n");const i=L.findIndex(l=>/File "<exec>"/.test(l));const keep=(i>=0?L.slice(i):L.slice(-6)).filter(l=>!/^\s*File "\/lib\/python/.test(l));return keep.join("\n").replace(/File "<exec>"/g,"Your code")}
@@ -739,6 +789,9 @@ function runLab(id,withTests){
   w.onerror=e=>{finish();add("Python crashed: "+(e.message||"unknown error"),"e");W=null};
   w.postMessage({code,tests:withTests?L.tests:"",pkgs:L.pkgs||[]});
 }
+let warmed=false;
+function warmLab(m){if(warmed||!m||!m.lab)return;const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||"")))return;warmed=true;
+  (window.requestIdleCallback||(f=>setTimeout(f,1200)))(()=>{try{worker().postMessage({warm:1,pkgs:m.lab.pkgs||[]})}catch(e){}})}
 function reattachOut(old){const n=$("#out");if(n&&old&&n!==old){n.innerHTML=old.innerHTML;n.scrollTop=n.scrollHeight}}
 
 /* ================= optional Gemini tutor ================= */
@@ -801,5 +854,6 @@ document.querySelectorAll(".nav a").forEach(a=>{const k=a.dataset.nav;const ic={
 render();
 if(!S.seen){S.seen=1;save()}
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.k==="updated"){const b=$("#toast button");toast("Deep End was updated.");b.textContent="Reload";b.dataset.act="reload";clearTimeout(toastT)}});
 window.__DE={S:()=>S,CS:()=>CS,md,evalNum,depth,grade,CB};
 })();

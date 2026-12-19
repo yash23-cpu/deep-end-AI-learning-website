@@ -17,6 +17,27 @@
 <style>/*FONTS*/</style>
 <style>/*KATEXCSS*/</style>
 <style>/*APPCSS*/</style>
+<script>(function(){
+var T={
+deep:["Deep End","Teal glow over a blue descent",{}],
+bio:["Bioluminescence","Violet water, pink light",{"--z1":"#3B2A7A","--z2":"#2C1F63","--z3":"#1E1548","--z4":"#140E33","--z5":"#0A0720","--hero":"#5B3FA8","--lum":"#C9A2FF","--lure":"#FF6FC8","--tint":"#D2C2FF","--mute":"#ADA3D6","--dim":"#7468A3","--tx1":"#EEE9FB","--tx2":"#DCD3F5","--tx3":"#CBC1EB","--on-lure":"#2B0019"}],
+kelp:["Kelp forest","Deep greens and sunlight gold",{"--z1":"#1F6B4E","--z2":"#18533F","--z3":"#103B2E","--z4":"#0A281F","--z5":"#051711","--hero":"#2F8A62","--lum":"#8CF5B0","--lure":"#F4C95D","--tint":"#B5EBCB","--mute":"#98BFA9","--dim":"#5E8A72","--tx1":"#E7F5EC","--tx2":"#D2EADB","--tx3":"#C2DFCC","--on-lure":"#241800"}],
+batcave:["Batcave","Graphite, black and gold",{"--z1":"#2B2E36","--z2":"#22242B","--z3":"#191B20","--z4":"#111216","--z5":"#08090B","--hero":"#3A3E48","--lum":"#F2C94C","--lure":"#F2994A","--tint":"#D8D2C0","--ink":"#F5F2EA","--mute":"#A8A398","--dim":"#6F6B63","--tx1":"#EEEAE0","--tx2":"#DCD7CA","--tx3":"#CBC5B6","--on-lure":"#231100"}],
+vent:["Hydrothermal vent","Ember reds from the sea floor",{"--z1":"#7A2E22","--z2":"#5E2219","--z3":"#431812","--z4":"#2C100C","--z5":"#170706","--hero":"#A1402B","--lum":"#FF9A6B","--lure":"#FFD36B","--tint":"#F2C6B5","--mute":"#C9A398","--dim":"#8E665B","--tx1":"#FAECE6","--tx2":"#F0DAD0","--tx3":"#E4C9BD","--on-lure":"#2A1400"}],
+arctic:["Ice shelf","Pale blue and polar light",{"--z1":"#3D7FA6","--z2":"#2E6588","--z3":"#214C6A","--z4":"#15344D","--z5":"#0B1E2F","--hero":"#5C9CC4","--lum":"#BDEBFF","--lure":"#FFE27A","--tint":"#CFEAF7","--mute":"#A6C4D6","--dim":"#6E8DA1","--tx1":"#F0F8FC","--tx2":"#DDEEF7","--tx3":"#CDE3EF","--on-lure":"#231A00"}],
+neon:["Neon abyss","Cyan and hot pink in the dark",{"--z1":"#1A1440","--z2":"#130F33","--z3":"#0E0B26","--z4":"#08061A","--z5":"#03020C","--hero":"#2B1E6E","--lum":"#00F0FF","--lure":"#FF2E97","--tint":"#B9B4FF","--mute":"#A39FD0","--dim":"#6B6799","--tx1":"#EDEBFF","--tx2":"#DAD7F7","--tx3":"#C9C5EE","--on-lure":"#2A0015"}]};
+var F={grotesque:'"Bricolage Grotesque Variable",system-ui,sans-serif',serif:'"Source Serif 4 Variable",Georgia,serif',mono:'"JetBrains Mono Variable",ui-monospace,Menlo,Consolas,monospace',system:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',georgia:'Georgia,"Times New Roman",serif',sysmono:'ui-monospace,Menlo,Consolas,monospace'};
+var set=[];
+function apply(L){var r=document.documentElement,st=r.style,i;L=L||{};for(i=0;i<set.length;i++)st.removeProperty(set[i]);set=[];
+ function p(k,v){if(v){st.setProperty(k,v);set.push(k)}}
+ var t=(T[L.theme]||T.deep)[2];for(var k in t)p(k,t[k]);
+ p("--lum",L.lum);p("--lure",L.lure);p("--display",F[L.head]);p("--serif",F[L.body]);p("--mono",F[L.code]);
+ if(L.size)p("--prose-size",L.size+"px");if(L.width==="wide")p("--prose-w","84ch");
+ r.classList.toggle("calm",L.motion==="calm");
+ var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t["--z5"]||"#05091A"}
+window.DELOOK={themes:T,fonts:F,apply:apply};
+try{apply((JSON.parse(localStorage.getItem("deepend.v2")||"{}").settings||{}).look)}catch(e){}
+})();</script>
 </head>
 <body>
 <header class="top"><div class="wrap bar">
