@@ -24,6 +24,10 @@ Every capstone must be pushed to its own public GitHub repository before it can 
 - **Re-entry**: after five or more days away, the dive map offers a short warm-up on what you last worked on, or lets you skip straight in.
 - **Dive mode** (experimental, in Settings or on any module page) hides everything except the work. Press Esc to surface.
 
+## Why each module matters, right now (DE 101)
+
+DE 101's course page shows the capstone as a sum of parts: what each module contributes to the character-level language model, and how strongly. Each module opens with what you can do right after it, how it combines with the next module, and where it shows up in the capstone's requirements. Short "Capstone link" notes sit under the briefing sections that feed the capstone directly. The data lives in `extras.js` (`DEX.why`), so other courses can get the same treatment later.
+
 ## The Dunning–Kruger curve
 
 The Logbook plots an honest version of the curve. Your measured skill is a Bayesian estimate from your own answers: each module has a Beta posterior, and retries count as misses. Two modelled lines show how a typical learner would *feel* at each point on the path, following the rational model of Jansen, Rafferty and Griffiths (2021): once marking your own work, and once with graded answers. The popular "Mount Stupid" shape is drawn faintly for contrast, because it isn't in the data. You can place optional guesses and see the probability that each one overestimates you.

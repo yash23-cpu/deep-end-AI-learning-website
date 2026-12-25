@@ -192,6 +192,42 @@ The number of mistakes depends on the margin, not on the dimension, an idea that
 ]}
 };
 
+/* Short-term purpose: what each module adds to the course capstone. Shown on the course and module pages. */
+window.DEX.why={
+py:{goal:"Everything in DE 101 is one part of one machine: a program that reads a whole book and learns to write like it, one character at a time. That machine is your capstone. Each module hands you one of its parts.",cap:"Your n-gram language model",
+mods:{
+py1:{piece:"Loops, and knowing when to stop",lvl:"base",
+now:"Write a loop that improves a guess until it is good enough and stops at exactly the right moment. You will compute square roots to twelve digits without math.sqrt.",
+combo:"This loop, plus Module 2's functions that take other functions, gives you a solver that finds where any function you hand it hits zero.",
+cap:"Every counting and scoring loop in the model is a plain loop like these. Requirement 6 tests that probabilities sum to 1, and that test cannot use ==, because 0.1 + 0.2 is not 0.3 inside a computer. You will test it with a tolerance, which is this module's stopping rule.",
+links:{"Numbers are not mathematics":"Your capstone test that probabilities sum to 1 needs a tolerance (math.isclose), for exactly this reason.","Stopping criteria":"The same idea, a relative tolerance, is how you will check the model's probabilities in Requirement 6."}},
+py2:{piece:"Small functions that build bigger ones",lvl:"direct",
+now:"Turn any function into its derivative, chain functions together, and make a hopelessly slow recursive function instant by remembering its answers: fib(90) in microseconds.",
+combo:"Memoisation is a dictionary of remembered answers. Add Module 3's counting dictionaries and you have the storage idea behind every n-gram model.",
+cap:"Requirement 3's stupid backoff is recursion. If a five-character context was never seen, ask the four-character model, then three, down to one, the base case. Add-k smoothing is a function wrapped around your probability function. The whole capstone is five small functions composed: count, prob, score, sample, generate.",
+links:{"Recursion and induction":"Backoff from order n to order n − 1 is this recursion, and the one-character model is its base case.","Memoisation and dynamic programming":"A memo table is a dictionary of remembered results. Your n-gram counts are a dictionary of remembered contexts."}},
+py3:{piece:"Counting with dictionaries: the model itself",lvl:"core",
+now:"Build a working bigram model in Lab 3. Give it a letter and it predicts the next one, and it can score how likely any piece of text is.",
+combo:"Modules 1 and 2 plus this one give you a bigram model. Swap the single previous letter for the last n − 1 letters and you have the capstone.",
+cap:"Requirements 2 and 4, directly. Lab 3 is the capstone at n = 2: bigram_counts becomes counts keyed by context strings, and perplexity is exp(−avg_log_prob). The cost analysis answers the write-up's question about contexts: their number grows roughly like (alphabet size) to the power n − 1, until the book runs out of text to fill them.",
+links:{"Hash tables":"Dictionary lookups take constant time on average, which is why counting every n-gram in a whole book takes seconds rather than hours.","The ML lens: counting is modelling":"This section is the capstone in miniature."}},
+py4:{piece:"Packaging the model as one object",lvl:"later",
+now:"Make your own types work with +, *, ==, len and for loops, exactly like Python's built-in types.",
+combo:"A class with fit, prob and generate methods, plus Module 3's counts, gives you a model object your command-line tool can build and call.",
+cap:"The weakest link to the capstone, honestly. You can pass it with plain functions. A class only makes it tidier, and a generator can stream n-grams from a long book without building a giant list. The real payoff comes later: PyTorch's nn.Module, used throughout DE 303 and DE 404, is built on exactly this data model.",
+links:{"Iterators and generators":"A generator can yield every n-gram of a book one at a time, so the text never has to sit in memory as one enormous list."}},
+py5:{piece:"Sampling new text, reproducibly",lvl:"direct",
+now:"Replace slow loops with one-line array operations, write a softmax that never overflows, and make randomness repeatable with a seed.",
+combo:"A stable softmax, plus Module 3's counts, turns counts into probabilities that temperature can sharpen or flatten before you sample the next character.",
+cap:"Requirements 5 and 6. Generation with temperature is softmax(log counts ÷ T) followed by a draw from a seeded np.random.default_rng. The seed is what makes your 'generation is reproducible' test pass. Arrays also make the perplexity plot for n = 1 to 8 a few lines.",
+links:{"A stable softmax":"Temperature sampling in the capstone is this softmax with the scores divided by T.","Randomness, done properly":"Your reproducibility test in Requirement 6 needs a seeded Generator, built exactly as here."}},
+py6:{piece:"Log probabilities that never collapse to zero",lvl:"support",
+now:"Spot when floating point will betray you, and compute sums, variances and log-sum-exp that stay accurate on hostile data.",
+combo:"Log probabilities, plus Module 3's avg_log_prob, give you a perplexity score that works on a whole held-out chapter.",
+cap:"Requirement 4, mainly through log probabilities. Multiply the probabilities of a whole chapter's characters and the product underflows to exactly 0.0. Add their logs instead, and perplexity is exp(−mean). Log-sum-exp helps if you interpolate in log space. Kahan sums and Welford's method matter less here; they come back in training loops later.",
+links:{"How a double is stored":"The smallest positive double is about 5 × 10⁻³²⁴. A product of just 400 character probabilities of 0.1 is already below it, and a book has hundreds of thousands of characters.","The log-sum-exp trick":"If your capstone interpolates orders in log space, this is how you add the probabilities without leaving logs."}}
+}}};
+
 ;
 "use strict";
 (()=>{
@@ -470,9 +506,9 @@ function courseView(c){
   h+=`<div class="wrap cgrid"><div>`;
   if(cs.cleared)h+=`<div class="cleared-banner">${I.check}<div><b>Course cleared.</b><div class="mute small">Every module, the final exam and the capstone are done.</div></div></div>`;
   if(lk)h+=`<div class="lockmsg">${I.lock}<div><b>Locked in strict mode.</b> Clear ${c.prereq.filter(p=>!CS[p].cleared).map(p=>`<a href="#/c/${p}">${esc(CB[p].code+" "+CB[p].title)}</a>`).join(" and ")} first. You can still read the briefings and readings here. <a href="#/settings">Strict mode</a> can be turned off in Settings.</div></div>`;
-  h+=`<div class="syl">${md(c.intro)}</div><ol class="mods">`;
+  h+=`<div class="syl">${md(c.intro)}</div>${whyCourse(c)}<ol class="mods">`;
   c.modules.forEach((m,i)=>{const st=cs.mods[i],ml=modLocked(m);
-    h+=`<li><a class="mrow ${st.cleared?"cleared":st.started?"started":""}" href="#/m/${m.id}/brief"><span class="n">${st.cleared?"✓":i+1}</span><h3>${esc(m.title)}</h3><span class="meta">${ml&&i>0&&!lk?"Locked until module "+i+" is cleared. ":""}${(T=>`About ${dur(T.t)}: readings ${dur(T.r)}, problems ${dur(T.p)}${T.l?", lab "+dur(T.l):""}`)(modTime(m))}</span><span class="side"><span class="steps">${st.crit.map(x=>`<i class="${x.ok?"f":""}" title="${esc(x.label)}"></i>`).join("")}</span></span></a></li>`});
+    h+=`<li><a class="mrow ${st.cleared?"cleared":st.started?"started":""} ${whyOf(c)?"hasw":""}" href="#/m/${m.id}/brief"><span class="n">${st.cleared?"✓":i+1}</span><h3>${esc(m.title)}</h3>${whyOf(c)&&whyOf(c).mods[m.id]?`<span class="gives">Gives your capstone: ${esc(whyOf(c).mods[m.id].piece.toLowerCase())}</span>`:""}<span class="meta">${ml&&i>0&&!lk?"Locked until module "+i+" is cleared. ":""}${(T=>`About ${dur(T.t)}: readings ${dur(T.r)}, problems ${dur(T.p)}${T.l?", lab "+dur(T.l):""}`)(modTime(m))}</span><span class="side"><span class="steps">${st.crit.map(x=>`<i class="${x.ok?"f":""}" title="${esc(x.label)}"></i>`).join("")}</span></span></a></li>`});
   const fl=finalLocked(c);
   if(c.exam)h+=`<li><a class="mrow final ${cs.ex.passed?"cleared":cs.ex.best?"started":""}" href="#/x/${c.id}"><span class="n">${cs.ex.passed?"✓":"X"}</span><h3>Final exam</h3><span class="meta">${plural(c.exam.problems.length,"problem")}, about ${dur(examMin(c))}. Pass at 80%.${cs.ex.best?" Best so far: "+pct(cs.ex.best)+".":""}${fl?" Unlocks when every module is cleared.":""}</span><span class="side"></span></a></li>`;
   if(c.project)h+=`<li><a class="mrow final ${cs.pr.done?"cleared":""}" href="#/p/${c.id}"><span class="n">${cs.pr.done?"✓":"P"}</span><h3>Capstone: ${esc(c.project.title)}</h3><span class="meta">About ${hrs(projMin(c))}. Graded against a rubric you certify yourself.</span><span class="side"></span></a></li>`;
@@ -496,8 +532,9 @@ function moduleView(m,tab){
   <nav class="tabs" aria-label="Module sections">${tabs.map(([k,l],i)=>`<a class="tab ${ok(k)?"done":""}" href="#/m/${m.id}/${k}" aria-current="${k===tab?"page":"false"}"><span class="k">${ok(k)?"✓":i+1}</span>${l}</a>`).join("")}</nav></div></section>`;
   h+=`<div class="wrap mgrid"><div>`;
   if(st.cleared&&tab==="brief")h+=`<div class="cleared-banner">${I.check}<div><b>Module cleared.</b><div class="mute small">Its problems stay in your review queue so they don't fade.</div></div></div>`;
+  h+=whyModule(m,tab==="brief"||tab==="lab");
   if(tab==="brief"){
-    h+=`<article class="prose">${md(m.brief)}</article><div class="done-row">${s.brief?`${I.check}<span>You marked the briefing as worked through.</span><button class="btn sm quiet" data-act="unbrief" data-id="${m.id}">Undo</button>`:`<button class="btn go" data-act="brief" data-id="${m.id}">I've worked through the briefing</button><span class="mute small">Work through it with pen and paper, not just your eyes.</span>`}<a class="btn" href="#/m/${m.id}/${tabs[1]?tabs[1][0]:"brief"}" style="margin-left:auto">${tabs[1]?tabs[1][1]:""}</a></div>`;
+    h+=`<article class="prose">${whyLinks(m,md(m.brief))}</article><div class="done-row">${s.brief?`${I.check}<span>You marked the briefing as worked through.</span><button class="btn sm quiet" data-act="unbrief" data-id="${m.id}">Undo</button>`:`<button class="btn go" data-act="brief" data-id="${m.id}">I've worked through the briefing</button><span class="mute small">Work through it with pen and paper, not just your eyes.</span>`}<a class="btn" href="#/m/${m.id}/${tabs[1]?tabs[1][0]:"brief"}" style="margin-left:auto">${tabs[1]?tabs[1][1]:""}</a></div>`;
   }else if(tab==="read"){
     h+=`<div class="prose" style="margin-bottom:10px"><p>Required readings count towards clearing the module. Optional ones go deeper. Tick each one once you have actually read it and worked the examples.</p></div><ul class="rl">`+(m.read||[]).map((r,i)=>`<li><input type="checkbox" id="rd-${i}" data-act="read" data-id="${m.id}" data-i="${i}" ${s.read&&s.read[i]?"checked":""}><div class="t"><label for="rd-${i}" class="sr"></label>${r.u?`<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>`:esc(r.t)}<span class="tag ${r.req?"t-req":"t-opt"}">${r.req?"Required":"Optional"}</span><span class="tm">${dur(r.min||60)}</span></div>${r.note?`<div class="n">${md(r.note).replace(/^<p>|<\/p>$/g,"")}</div>`:""}</li>`).join("")+`</ul>`;
   }else if(tab==="probs"){
@@ -738,6 +775,20 @@ function settingsView(){
   <div class="row"><button class="btn go" data-act="gsave">${G.key?"Reconnect":"Save and connect"}</button>${G.key?'<button class="btn" data-act="gdel">Remove key</button>':""}<span id="gstat" class="mute small">${G.key&&G.model?"Connected, model "+esc(G.model):""}</span></div></div>
   <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:24px"><h2 style="font-size:24px">Reset</h2><p class="mute">Erase all progress on this device. Download a backup from the Logbook first if you might want it back.</p><button class="btn" data-act="wipe">Erase all progress</button></div></div>`;
 }
+
+/* ---------- short-term purpose: module → capstone ---------- */
+const WLV={core:"Core of the capstone",direct:"Used directly",base:"Foundation",support:"Supporting",later:"Mostly for later"};
+const whyOf=c=>DX.why&&DX.why[c.id];
+function whyChain(c,cur){const W=whyOf(c);return `<div class="wchain"><ol class="wparts">${c.modules.map((m,i)=>{const w=W.mods[m.id];return w?`<li class="w-${w.lvl} ${m.id===cur?"cur":""}"><a href="#/m/${m.id}/brief"${m.id===cur?' aria-current="page"':""}><span class="wn">Module ${i+1}</span><span class="wp">${esc(w.piece)}</span></a></li>`:""}).join("")}</ol><span class="weq" aria-hidden="true">=</span><a class="wcap" href="#/p/${c.id}"><span class="wn">Capstone</span><span class="wp">${esc(W.cap)}</span></a></div>`}
+function whyCourse(c){const W=whyOf(c);if(!W)return"";
+  return `<section class="whyc"><h2>What you're building</h2><p>${esc(W.goal)}</p>${whyChain(c)}<p class="wleg">${Object.entries(WLV).map(([k,v])=>`<span class="w-${k}"><i></i>${v}</span>`).join("")}</p></section>`}
+function whyModule(m,full){const c=MC[m.id],W=whyOf(c),w=W&&W.mods[m.id];if(!w)return"";
+  if(!full)return `<p class="whymini"><span class="wtag w-${w.lvl}"><i></i>${WLV[w.lvl]}</span> This module gives your capstone: <b>${esc(w.piece.toLowerCase())}</b>. <a href="#/m/${m.id}/brief">Why it matters</a></p>`;
+  return `<section class="whym"><div class="whd"><h2>Why this, right now</h2><span class="wtag w-${w.lvl}"><i></i>${WLV[w.lvl]}</span></div>
+  <dl><div><dt>After this module you can</dt><dd>${esc(w.now)}</dd></div><div><dt>Then a + b = c</dt><dd>${esc(w.combo)}</dd></div><div><dt>In your capstone</dt><dd>${esc(w.cap)}</dd></div></dl>${whyChain(c,m.id)}</section>`}
+function whyLinks(m,html){const c=MC[m.id],W=whyOf(c),w=W&&W.mods[m.id];if(!w||!w.links)return html;
+  for(const [hd,t] of Object.entries(w.links)){const e=esc(hd).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");html=html.replace(new RegExp(`(<h([234])>${e}</h\\2>)`),`$1<aside class="clink"><b>Capstone link</b> ${esc(t)}</aside>`)}
+  return html}
 
 /* ---------- the Dunning–Kruger curve, modelled honestly ---------- */
 const DKP={mu0:.6,k:10,e0:.45,al:.1,efb:.05,g:.25};

@@ -190,3 +190,39 @@ This one line is why cross-entropy loss is minimised by predicting the true dist
 The number of mistakes depends on the margin, not on the dimension, an idea that runs all the way to support vector machines and the margin bounds of DE 507.`}
 ]}
 };
+
+/* Short-term purpose: what each module adds to the course capstone. Shown on the course and module pages. */
+window.DEX.why={
+py:{goal:"Everything in DE 101 is one part of one machine: a program that reads a whole book and learns to write like it, one character at a time. That machine is your capstone. Each module hands you one of its parts.",cap:"Your n-gram language model",
+mods:{
+py1:{piece:"Loops, and knowing when to stop",lvl:"base",
+now:"Write a loop that improves a guess until it is good enough and stops at exactly the right moment. You will compute square roots to twelve digits without math.sqrt.",
+combo:"This loop, plus Module 2's functions that take other functions, gives you a solver that finds where any function you hand it hits zero.",
+cap:"Every counting and scoring loop in the model is a plain loop like these. Requirement 6 tests that probabilities sum to 1, and that test cannot use ==, because 0.1 + 0.2 is not 0.3 inside a computer. You will test it with a tolerance, which is this module's stopping rule.",
+links:{"Numbers are not mathematics":"Your capstone test that probabilities sum to 1 needs a tolerance (math.isclose), for exactly this reason.","Stopping criteria":"The same idea, a relative tolerance, is how you will check the model's probabilities in Requirement 6."}},
+py2:{piece:"Small functions that build bigger ones",lvl:"direct",
+now:"Turn any function into its derivative, chain functions together, and make a hopelessly slow recursive function instant by remembering its answers: fib(90) in microseconds.",
+combo:"Memoisation is a dictionary of remembered answers. Add Module 3's counting dictionaries and you have the storage idea behind every n-gram model.",
+cap:"Requirement 3's stupid backoff is recursion. If a five-character context was never seen, ask the four-character model, then three, down to one, the base case. Add-k smoothing is a function wrapped around your probability function. The whole capstone is five small functions composed: count, prob, score, sample, generate.",
+links:{"Recursion and induction":"Backoff from order n to order n − 1 is this recursion, and the one-character model is its base case.","Memoisation and dynamic programming":"A memo table is a dictionary of remembered results. Your n-gram counts are a dictionary of remembered contexts."}},
+py3:{piece:"Counting with dictionaries: the model itself",lvl:"core",
+now:"Build a working bigram model in Lab 3. Give it a letter and it predicts the next one, and it can score how likely any piece of text is.",
+combo:"Modules 1 and 2 plus this one give you a bigram model. Swap the single previous letter for the last n − 1 letters and you have the capstone.",
+cap:"Requirements 2 and 4, directly. Lab 3 is the capstone at n = 2: bigram_counts becomes counts keyed by context strings, and perplexity is exp(−avg_log_prob). The cost analysis answers the write-up's question about contexts: their number grows roughly like (alphabet size) to the power n − 1, until the book runs out of text to fill them.",
+links:{"Hash tables":"Dictionary lookups take constant time on average, which is why counting every n-gram in a whole book takes seconds rather than hours.","The ML lens: counting is modelling":"This section is the capstone in miniature."}},
+py4:{piece:"Packaging the model as one object",lvl:"later",
+now:"Make your own types work with +, *, ==, len and for loops, exactly like Python's built-in types.",
+combo:"A class with fit, prob and generate methods, plus Module 3's counts, gives you a model object your command-line tool can build and call.",
+cap:"The weakest link to the capstone, honestly. You can pass it with plain functions. A class only makes it tidier, and a generator can stream n-grams from a long book without building a giant list. The real payoff comes later: PyTorch's nn.Module, used throughout DE 303 and DE 404, is built on exactly this data model.",
+links:{"Iterators and generators":"A generator can yield every n-gram of a book one at a time, so the text never has to sit in memory as one enormous list."}},
+py5:{piece:"Sampling new text, reproducibly",lvl:"direct",
+now:"Replace slow loops with one-line array operations, write a softmax that never overflows, and make randomness repeatable with a seed.",
+combo:"A stable softmax, plus Module 3's counts, turns counts into probabilities that temperature can sharpen or flatten before you sample the next character.",
+cap:"Requirements 5 and 6. Generation with temperature is softmax(log counts ÷ T) followed by a draw from a seeded np.random.default_rng. The seed is what makes your 'generation is reproducible' test pass. Arrays also make the perplexity plot for n = 1 to 8 a few lines.",
+links:{"A stable softmax":"Temperature sampling in the capstone is this softmax with the scores divided by T.","Randomness, done properly":"Your reproducibility test in Requirement 6 needs a seeded Generator, built exactly as here."}},
+py6:{piece:"Log probabilities that never collapse to zero",lvl:"support",
+now:"Spot when floating point will betray you, and compute sums, variances and log-sum-exp that stay accurate on hostile data.",
+combo:"Log probabilities, plus Module 3's avg_log_prob, give you a perplexity score that works on a whole held-out chapter.",
+cap:"Requirement 4, mainly through log probabilities. Multiply the probabilities of a whole chapter's characters and the product underflows to exactly 0.0. Add their logs instead, and perplexity is exp(−mean). Log-sum-exp helps if you interpolate in log space. Kahan sums and Welford's method matter less here; they come back in training loops later.",
+links:{"How a double is stored":"The smallest positive double is about 5 × 10⁻³²⁴. A product of just 400 character probabilities of 0.1 is already below it, and a book has hundreds of thousands of characters.","The log-sum-exp trick":"If your capstone interpolates orders in log space, this is how you add the probabilities without leaving logs."}}
+}}};

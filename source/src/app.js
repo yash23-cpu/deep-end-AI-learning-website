@@ -275,9 +275,9 @@ function courseView(c){
   h+=`<div class="wrap cgrid"><div>`;
   if(cs.cleared)h+=`<div class="cleared-banner">${I.check}<div><b>Course cleared.</b><div class="mute small">Every module, the final exam and the capstone are done.</div></div></div>`;
   if(lk)h+=`<div class="lockmsg">${I.lock}<div><b>Locked in strict mode.</b> Clear ${c.prereq.filter(p=>!CS[p].cleared).map(p=>`<a href="#/c/${p}">${esc(CB[p].code+" "+CB[p].title)}</a>`).join(" and ")} first. You can still read the briefings and readings here. <a href="#/settings">Strict mode</a> can be turned off in Settings.</div></div>`;
-  h+=`<div class="syl">${md(c.intro)}</div><ol class="mods">`;
+  h+=`<div class="syl">${md(c.intro)}</div>${whyCourse(c)}<ol class="mods">`;
   c.modules.forEach((m,i)=>{const st=cs.mods[i],ml=modLocked(m);
-    h+=`<li><a class="mrow ${st.cleared?"cleared":st.started?"started":""}" href="#/m/${m.id}/brief"><span class="n">${st.cleared?"✓":i+1}</span><h3>${esc(m.title)}</h3><span class="meta">${ml&&i>0&&!lk?"Locked until module "+i+" is cleared. ":""}${(T=>`About ${dur(T.t)}: readings ${dur(T.r)}, problems ${dur(T.p)}${T.l?", lab "+dur(T.l):""}`)(modTime(m))}</span><span class="side"><span class="steps">${st.crit.map(x=>`<i class="${x.ok?"f":""}" title="${esc(x.label)}"></i>`).join("")}</span></span></a></li>`});
+    h+=`<li><a class="mrow ${st.cleared?"cleared":st.started?"started":""} ${whyOf(c)?"hasw":""}" href="#/m/${m.id}/brief"><span class="n">${st.cleared?"✓":i+1}</span><h3>${esc(m.title)}</h3>${whyOf(c)&&whyOf(c).mods[m.id]?`<span class="gives">Gives your capstone: ${esc(whyOf(c).mods[m.id].piece.toLowerCase())}</span>`:""}<span class="meta">${ml&&i>0&&!lk?"Locked until module "+i+" is cleared. ":""}${(T=>`About ${dur(T.t)}: readings ${dur(T.r)}, problems ${dur(T.p)}${T.l?", lab "+dur(T.l):""}`)(modTime(m))}</span><span class="side"><span class="steps">${st.crit.map(x=>`<i class="${x.ok?"f":""}" title="${esc(x.label)}"></i>`).join("")}</span></span></a></li>`});
   const fl=finalLocked(c);
   if(c.exam)h+=`<li><a class="mrow final ${cs.ex.passed?"cleared":cs.ex.best?"started":""}" href="#/x/${c.id}"><span class="n">${cs.ex.passed?"✓":"X"}</span><h3>Final exam</h3><span class="meta">${plural(c.exam.problems.length,"problem")}, about ${dur(examMin(c))}. Pass at 80%.${cs.ex.best?" Best so far: "+pct(cs.ex.best)+".":""}${fl?" Unlocks when every module is cleared.":""}</span><span class="side"></span></a></li>`;
   if(c.project)h+=`<li><a class="mrow final ${cs.pr.done?"cleared":""}" href="#/p/${c.id}"><span class="n">${cs.pr.done?"✓":"P"}</span><h3>Capstone: ${esc(c.project.title)}</h3><span class="meta">About ${hrs(projMin(c))}. Graded against a rubric you certify yourself.</span><span class="side"></span></a></li>`;
@@ -301,8 +301,9 @@ function moduleView(m,tab){
   <nav class="tabs" aria-label="Module sections">${tabs.map(([k,l],i)=>`<a class="tab ${ok(k)?"done":""}" href="#/m/${m.id}/${k}" aria-current="${k===tab?"page":"false"}"><span class="k">${ok(k)?"✓":i+1}</span>${l}</a>`).join("")}</nav></div></section>`;
   h+=`<div class="wrap mgrid"><div>`;
   if(st.cleared&&tab==="brief")h+=`<div class="cleared-banner">${I.check}<div><b>Module cleared.</b><div class="mute small">Its problems stay in your review queue so they don't fade.</div></div></div>`;
+  h+=whyModule(m,tab==="brief"||tab==="lab");
   if(tab==="brief"){
-    h+=`<article class="prose">${md(m.brief)}</article><div class="done-row">${s.brief?`${I.check}<span>You marked the briefing as worked through.</span><button class="btn sm quiet" data-act="unbrief" data-id="${m.id}">Undo</button>`:`<button class="btn go" data-act="brief" data-id="${m.id}">I've worked through the briefing</button><span class="mute small">Work through it with pen and paper, not just your eyes.</span>`}<a class="btn" href="#/m/${m.id}/${tabs[1]?tabs[1][0]:"brief"}" style="margin-left:auto">${tabs[1]?tabs[1][1]:""}</a></div>`;
+    h+=`<article class="prose">${whyLinks(m,md(m.brief))}</article><div class="done-row">${s.brief?`${I.check}<span>You marked the briefing as worked through.</span><button class="btn sm quiet" data-act="unbrief" data-id="${m.id}">Undo</button>`:`<button class="btn go" data-act="brief" data-id="${m.id}">I've worked through the briefing</button><span class="mute small">Work through it with pen and paper, not just your eyes.</span>`}<a class="btn" href="#/m/${m.id}/${tabs[1]?tabs[1][0]:"brief"}" style="margin-left:auto">${tabs[1]?tabs[1][1]:""}</a></div>`;
   }else if(tab==="read"){
     h+=`<div class="prose" style="margin-bottom:10px"><p>Required readings count towards clearing the module. Optional ones go deeper. Tick each one once you have actually read it and worked the examples.</p></div><ul class="rl">`+(m.read||[]).map((r,i)=>`<li><input type="checkbox" id="rd-${i}" data-act="read" data-id="${m.id}" data-i="${i}" ${s.read&&s.read[i]?"checked":""}><div class="t"><label for="rd-${i}" class="sr"></label>${r.u?`<a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a>`:esc(r.t)}<span class="tag ${r.req?"t-req":"t-opt"}">${r.req?"Required":"Optional"}</span><span class="tm">${dur(r.min||60)}</span></div>${r.note?`<div class="n">${md(r.note).replace(/^<p>|<\/p>$/g,"")}</div>`:""}</li>`).join("")+`</ul>`;
   }else if(tab==="probs"){
@@ -543,6 +544,20 @@ function settingsView(){
   <div class="row"><button class="btn go" data-act="gsave">${G.key?"Reconnect":"Save and connect"}</button>${G.key?'<button class="btn" data-act="gdel">Remove key</button>':""}<span id="gstat" class="mute small">${G.key&&G.model?"Connected, model "+esc(G.model):""}</span></div></div>
   <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:24px"><h2 style="font-size:24px">Reset</h2><p class="mute">Erase all progress on this device. Download a backup from the Logbook first if you might want it back.</p><button class="btn" data-act="wipe">Erase all progress</button></div></div>`;
 }
+
+/* ---------- short-term purpose: module → capstone ---------- */
+const WLV={core:"Core of the capstone",direct:"Used directly",base:"Foundation",support:"Supporting",later:"Mostly for later"};
+const whyOf=c=>DX.why&&DX.why[c.id];
+function whyChain(c,cur){const W=whyOf(c);return `<div class="wchain"><ol class="wparts">${c.modules.map((m,i)=>{const w=W.mods[m.id];return w?`<li class="w-${w.lvl} ${m.id===cur?"cur":""}"><a href="#/m/${m.id}/brief"${m.id===cur?' aria-current="page"':""}><span class="wn">Module ${i+1}</span><span class="wp">${esc(w.piece)}</span></a></li>`:""}).join("")}</ol><span class="weq" aria-hidden="true">=</span><a class="wcap" href="#/p/${c.id}"><span class="wn">Capstone</span><span class="wp">${esc(W.cap)}</span></a></div>`}
+function whyCourse(c){const W=whyOf(c);if(!W)return"";
+  return `<section class="whyc"><h2>What you're building</h2><p>${esc(W.goal)}</p>${whyChain(c)}<p class="wleg">${Object.entries(WLV).map(([k,v])=>`<span class="w-${k}"><i></i>${v}</span>`).join("")}</p></section>`}
+function whyModule(m,full){const c=MC[m.id],W=whyOf(c),w=W&&W.mods[m.id];if(!w)return"";
+  if(!full)return `<p class="whymini"><span class="wtag w-${w.lvl}"><i></i>${WLV[w.lvl]}</span> This module gives your capstone: <b>${esc(w.piece.toLowerCase())}</b>. <a href="#/m/${m.id}/brief">Why it matters</a></p>`;
+  return `<section class="whym"><div class="whd"><h2>Why this, right now</h2><span class="wtag w-${w.lvl}"><i></i>${WLV[w.lvl]}</span></div>
+  <dl><div><dt>After this module you can</dt><dd>${esc(w.now)}</dd></div><div><dt>Then a + b = c</dt><dd>${esc(w.combo)}</dd></div><div><dt>In your capstone</dt><dd>${esc(w.cap)}</dd></div></dl>${whyChain(c,m.id)}</section>`}
+function whyLinks(m,html){const c=MC[m.id],W=whyOf(c),w=W&&W.mods[m.id];if(!w||!w.links)return html;
+  for(const [hd,t] of Object.entries(w.links)){const e=esc(hd).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");html=html.replace(new RegExp(`(<h([234])>${e}</h\\2>)`),`$1<aside class="clink"><b>Capstone link</b> ${esc(t)}</aside>`)}
+  return html}
 
 /* ---------- the Dunning–Kruger curve, modelled honestly ---------- */
 const DKP={mu0:.6,k:10,e0:.45,al:.1,efb:.05,g:.25};
