@@ -112,7 +112,7 @@ const blank=()=>({v:2,ex:{},mod:{},exam:{},proj:{},code:{},days:{},settings:{str
 let S=blank();
 try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.v===2)S=Object.assign(blank(),o)}catch(e){}
 let saveT=0;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Couldn't save: this browser's storage is full or blocked.")}},150)}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Couldn't save: this browser's storage is full or blocked.")}},150);if(typeof gistSoon==="function")try{gistSoon()}catch(e){}}
 function bump(){const k=dkey();S.days[k]=(S.days[k]||0)+1;save()}
 const ms=id=>S.mod[id]||(S.mod[id]={read:{}});
 
@@ -542,6 +542,7 @@ function settingsView(){
   <label for="gkey">Gemini API key</label><input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" value="${esc(G.key)}">
   ${G.models&&G.models.length?`<label for="gmodel">Model</label><select id="gmodel" data-act="gmodel">${G.models.map(m=>`<option ${m===G.model?"selected":""}>${esc(m)}</option>`).join("")}</select>`:""}
   <div class="row"><button class="btn go" data-act="gsave">${G.key?"Reconnect":"Save and connect"}</button>${G.key?'<button class="btn" data-act="gdel">Remove key</button>':""}<span id="gstat" class="mute small">${G.key&&G.model?"Connected, model "+esc(G.model):""}</span></div></div>
+  ${gistPanel()}
   <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:24px"><h2 style="font-size:24px">Reset</h2><p class="mute">Erase all progress on this device. Download a backup from the Logbook first if you might want it back.</p><button class="btn" data-act="wipe">Erase all progress</button></div></div>`;
 }
 
@@ -759,6 +760,9 @@ document.addEventListener("click",ev=>{
   else if(a==="pfdl")dl("deep-end-portfolio.md",profileMd(),"text/markdown");
   else if(a==="wipe"){if(confirmInline(b,"Erase everything?")){S=blank();try{localStorage.removeItem(KEY)}catch(e){}render();toast("All progress erased.")}}
   else if(a==="gsave")gConnect();
+  else if(a==="gistsave"){const v=($("#gtok").value||"").trim();if(!v){toast("Paste a token first.");return}const ch=v!==GS.token;GS.token=v;if(ch)GS.err="";saveGS();gistRun(true)}
+  else if(a==="gistnow")gistRun(true);
+  else if(a==="gistdel"){GS.token="";GS.err="";GS.pending=false;saveGS();clearTimeout(gT);render(true);toast("Token removed. The Gist itself stays on GitHub.")}
   else if(a==="gdel"){G={key:"",model:"",models:[]};saveG();enableAI();render(true)}
   else if(a==="tutor")openTutor();
   else if(a==="tclose")closeTutor();
@@ -860,6 +864,70 @@ let warmed=false;
 function warmLab(m){if(warmed||!m||!m.lab)return;const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||"")))return;warmed=true;
   (window.requestIdleCallback||(f=>setTimeout(f,1200)))(()=>{try{worker().postMessage({warm:1,pkgs:m.lab.pkgs||[]})}catch(e){}})}
 function reattachOut(old){const n=$("#out");if(n&&old&&n!==old){n.innerHTML=old.innerHTML;n.scrollTop=n.scrollHeight}}
+
+/* ================= optional Gist sync ================= */
+/* Writes a read-only progress summary to one secret Gist. Kept apart from S, so backups never carry the token. */
+const GSK="deepend.gist",GAPI="https://api.github.com/gists",GFILE="deep-end-progress.json";
+let GS={token:"",id:"",url:"",last:0,err:"",pending:false,hash:""};
+try{GS=Object.assign(GS,JSON.parse(localStorage.getItem(GSK)||"{}"))}catch(e){}
+function saveGS(){try{localStorage.setItem(GSK,JSON.stringify(GS))}catch(e){}}
+const isoD=t=>t?new Date(t).toISOString():null;
+function modLast(m){const s=S.mod[m.id]||{};let t=typeof s.lab==="number"?s.lab:0;for(const e of m.ex||[]){const r=S.ex[e.id];if(r&&r.ts>t)t=r.ts}return t}
+function progressDoc(){recompute();
+  const d=depth(),rk=rank(d),ri=RANKS.indexOf(rk),nr=RANKS[ri+1],ex=Object.values(S.ex).filter(r=>r.ok!=null),right=ex.filter(r=>r.ok===true||r.ok===1).length;
+  const zi=Math.max(0,ZONES.findIndex(Z=>d<Z.b)),zs=ZONES.map((Z,z)=>({zone:Z.n,depthRange_m:[Z.a,Z.b],fraction:+zoneStat(z).f.toFixed(4)}));
+  let maxZ=-1;zs.forEach((z,i)=>{if(z.fraction>0)maxZ=i});
+  const courses=C.map(c=>{const cs=CS[c.id];return{id:c.id,code:c.code,title:c.title,zone:ZONES[c.zone-1].n,fraction:+cs.frac.toFixed(4),cleared:cs.cleared,finalExamBest:cs.ex.best||0,finalExamPassed:cs.ex.passed,capstoneDone:cs.pr.done,
+    dives:c.modules.map(m=>{const st=cs.mods[m.idx],T=modTime(m),last=modLast(m),sc=(st.crit.find(x=>x.k==="probs")||{}).sc;return{id:m.id,title:m.title,cleared:st.cleared,started:st.started,fraction:+st.frac.toFixed(4),
+      steps:Object.fromEntries(st.crit.map(x=>[x.k,x.ok])),problemSetScore:sc?+sc.p.toFixed(4):null,labPassedAt:isoD(typeof (S.mod[m.id]||{}).lab==="number"?S.mod[m.id].lab:0),lastActivityAt:isoD(last),estimatedMinutes:Math.round(T.t)}})}});
+  const mastered=[];for(const c of courses)for(const v of c.dives)if(v.cleared)mastered.push({id:v.id,title:v.title,course:c.code,clearedAboutAt:v.lastActivityAt});
+  const built=C.filter(c=>c.project&&S.proj[c.id]&&(S.proj[c.id].link||S.proj[c.id].done)).map(c=>{const p=S.proj[c.id];return{course:c.code,capstone:c.project.title,repo:GH(p.link)?p.link.trim():null,done:!!p.done,doneAt:typeof p.done==="number"?isoD(p.done):null}});
+  const labs=passedLabs().map(m=>({id:m.id,lab:m.lab.title,course:MC[m.id].code,passedAt:isoD(typeof S.mod[m.id].lab==="number"?S.mod[m.id].lab:0)}));
+  const nu=nextUp(),k=lastActive(),gap=k?gapDays(k):0,warm=warmIds().map(id=>{const h=EX[id].home,m=h.m?MB[h.m]:null;return{problem:id,dive:m?m.title:null,course:CB[h.c].code}});
+  return{schema:"deep-end-progress/1",app:"Deep End",exportedAt:new Date().toISOString(),timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,
+    glossary:{dive:"one module of a course",phase:"one of the five depth zones of the curriculum",depth_m:"metres of depth, which move only when real work is cleared"},
+    summary:{depth_m:Math.round(d),rank:rk[1],nextRank:nr?{name:nr[1],at_m:nr[0]}:null,dayStreak:streak(),divesCleared:courses.reduce((a,c)=>a+c.dives.filter(v=>v.cleared).length,0),divesTotal:courses.reduce((a,c)=>a+c.dives.length,0),coursesCleared:courses.filter(c=>c.cleared).length,coursesTotal:C.length,problemsAttempted:ex.length,problemsSolved:right,accuracy:ex.length?+(right/ex.length).toFixed(4):null,labsPassed:labs.length,strictMode:strict()},
+    phase:{current:ZONES[zi].n,currentIndex:zi+1,max:maxZ>=0?zs[maxZ].zone:null,maxIndex:maxZ+1,ofPhases:ZONES.length,zones:zs},
+    next:nu?{course:nu.c.code,dive:nu.m?nu.m.title:nu.title,step:nu.what,link:location.origin+location.pathname+nu.href}:null,
+    reEntry:{lastActiveDay:k||dkey(),daysAway:gap,warmUpShown:!!k&&gap>=5&&S.rampOff!==k,warmUpProblems:warm},
+    mastered,built:{capstones:built,labs},
+    dailyLog:Object.entries(S.days).filter(([,v])=>v>0).sort().map(([date,actions])=>({date,actions})),
+    calibrationGuesses:(S.dkg||[]).map(([t,g,x,m])=>({at:isoD(t),guess:g,attemptedShare:+(+x).toFixed(4),measuredAtTheTime:+(+m).toFixed(4)})),
+    courses,
+    notTracked:{minutesPerDive:"Deep End does not time study. estimatedMinutes is the curriculum's estimate per dive, and dailyLog counts cleared actions (problems, labs, readings) per day, not minutes.",
+      cliffhangers:"Deep End has no open-questions feature, so there are none to export.",
+      masteredDates:"Clearing a dive is not timestamped; clearedAboutAt is the latest recorded problem or lab activity in that dive."}}}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+s.length}
+let gBusy=null,gAgain=false,gT=0;
+function gistSoon(){if(!GS.token)return;GS.pending=true;saveGS();clearTimeout(gT);gT=setTimeout(()=>gistSync(),90e3)}
+async function gistSync(opt={}){
+  if(!GS.token)return false;
+  if(gBusy){gAgain=true;return gBusy}
+  gBusy=(async()=>{try{
+    const doc=progressDoc(),body=JSON.stringify(doc),h=hashStr(JSON.stringify(Object.assign({},doc,{exportedAt:0})));
+    if(!opt.force&&GS.id&&h===GS.hash){GS.pending=false;saveGS();return true}
+    const hd={"Authorization":"Bearer "+GS.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"};
+    const payload={description:"Deep End progress (written by the app)",files:{[GFILE]:{content:body}}};
+    const send=(url,method,p)=>fetch(url,{method,headers:hd,body:JSON.stringify(p),keepalive:!!opt.keepalive&&body.length<60000});
+    let r=GS.id?await send(GAPI+"/"+GS.id,"PATCH",payload):null;
+    if(!r||r.status===404){r=await send(GAPI,"POST",Object.assign({public:false},payload))}
+    if(!r.ok){GS.pending=true;GS.err=r.status===401?"GitHub rejected the token. Make a new one with the gist scope.":r.status===403||r.status===404?"The token can't write Gists. Make sure it has the gist scope.":"GitHub answered "+r.status+". It will try again later.";saveGS();return false}
+    const j=await r.json().catch(()=>({}));if(j.id){GS.id=j.id;GS.url=j.html_url||("https://gist.github.com/"+j.id)}
+    Object.assign(GS,{last:Date.now(),err:"",pending:false,hash:h});saveGS();return true
+  }catch(e){GS.pending=true;GS.err=navigator.onLine===false?"Offline. It will sync when you're back online.":"Couldn't reach GitHub. It will try again later.";saveGS();return false}
+  finally{gBusy=null;if(gAgain){gAgain=false;setTimeout(()=>gistSync(),2e3)}}})();
+  return gBusy}
+function gistPanel(){const ago=GS.last?new Date(GS.last).toLocaleString():"";
+  return `<div style="border-top:1px solid var(--line);padding-top:16px;margin-top:24px"><h2 style="font-size:24px">Sync to a GitHub Gist</h2><p class="mute">Optional. Deep End can keep a summary of your progress in one secret Gist, so other tools can read it. It writes about 90 seconds after your progress changes and when you leave the page. Studying never waits on it, and it catches up when you're back online.</p>
+  <p class="small" style="padding:10px 14px;border-left:3px solid var(--lure);background:color-mix(in srgb,var(--lure) 7%,transparent);border-radius:0 10px 10px 0">A secret Gist is unlisted, not private: anyone who has its link can read it. The token and your Gemini key are never written to it.</p>
+  <ol class="mute"><li>Open <a href="https://github.com/settings/tokens/new?scopes=gist&description=Deep%20End%20sync" target="_blank" rel="noopener">GitHub's new token page</a>. Only <b>gist</b> is ticked; pick an expiry and generate it.</li><li>Paste it below. It stays in this browser and is sent only to GitHub.</li></ol>
+  <label for="gtok">GitHub token (gist scope)</label><input id="gtok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…" value="${esc(GS.token)}">
+  <div class="row"><button class="btn go" data-act="gistsave">${GS.token?"Save token":"Save and sync"}</button>${GS.token?'<button class="btn" data-act="gistnow">Sync now</button><button class="btn" data-act="gistdel">Remove token</button>':""}</div>
+  <p id="gistst" class="small" style="margin-top:10px">${GS.url?`Your Gist: <a href="${esc(GS.url)}" target="_blank" rel="noopener">${esc(GS.url)}</a><br>`:""}${ago?`<span class="mute">Last synced ${esc(ago)}.</span>`:GS.token?'<span class="mute">Not synced yet.</span>':""}${GS.err?`<br><span style="color:var(--miss)">${esc(GS.err)}</span>`:""}</p></div>`}
+async function gistRun(force){const st=$("#gistst");if(st)st.textContent="Syncing…";const ok=await gistSync({force});if(route[0]==="settings")render(true);if(ok)toast("Synced to your Gist.")}
+window.addEventListener("online",()=>{if(GS.token&&GS.pending)gistSync()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&GS.token&&GS.pending){clearTimeout(gT);gistSync({keepalive:true})}});
+if(GS.token&&GS.pending)setTimeout(()=>gistSync(),8e3);
 
 /* ================= optional Gemini tutor ================= */
 const GK="deepend.gemini",GBASE="https://generativelanguage.googleapis.com/v1beta/";

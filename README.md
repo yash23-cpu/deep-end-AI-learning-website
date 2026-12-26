@@ -32,6 +32,10 @@ DE 101's course page shows the capstone as a sum of parts: what each module cont
 
 The Logbook plots an honest version of the curve. Your measured skill is a Bayesian estimate from your own answers: each module has a Beta posterior, and retries count as misses. Two modelled lines show how a typical learner would *feel* at each point on the path, following the rational model of Jansen, Rafferty and Griffiths (2021): once marking your own work, and once with graded answers. The popular "Mount Stupid" shape is drawn faintly for contrast, because it isn't in the data. You can place optional guesses and see the probability that each one overestimates you.
 
+## Optional Gist sync
+
+Settings can take a GitHub token with only the gist scope. Deep End then writes a read-only summary of progress (depth, current and deepest zone, dives cleared, capstones and labs, the re-entry warm-up, the daily activity log) to one secret Gist, about 90 seconds after progress changes and when the page is hidden. A failed sync only records an error and retries later; studying never waits on it. The token lives in its own browser storage key, so it never appears in the Gist or in backup files. A secret Gist is unlisted, not private: anyone with its link can read it.
+
 ## Make it yours, and how it stays fast
 
 - **Settings, Make it yours**: seven themes (Deep End, Bioluminescence, Kelp forest, Batcave, Hydrothermal vent, Ice shelf, Neon abyss), your own glow and lure colours, fonts for headings, reading and code, reading size, line length and calmer motion. Choices live in this browser and apply before the first paint, so there is no flash of the old look.
